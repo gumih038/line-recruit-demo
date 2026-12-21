@@ -9,6 +9,7 @@ let lane = null; // 見比べる / 営業だけ / 施工だけ。書き換えて
 export function render(H) {
   const { order } = H;
   const two = order.length > 1;
+  if (!two) lane = null;
   const km = counter();
   return `<div class="ln" data-lane="${two ? (lane || 'both') : order[0] || 'both'}">
   ${hero(H)}

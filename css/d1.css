@@ -17,8 +17,8 @@
   line-height: 1.95;
   overflow: hidden;
 }
-.d1 h1, .d1 h2, .d1 h3, .d1 h4, .d1 p, .d1 ul, .d1 ol, .d1 dl, .d1 dd, .d1 figure, .d1 blockquote { margin: 0; padding: 0; }
-.d1 ul, .d1 ol { list-style: none; }
+.d1 :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote) { margin: 0; padding: 0; }
+.d1 :where(ul, ol) { list-style: none; }
 .mg-k { font: 700 11px/1 var(--num); font-stretch: 112%; letter-spacing: .24em; color: var(--orange); }
 .mg-h { font: 800 clamp(30px, 4.2vw, 58px)/1.32 var(--mincho); letter-spacing: .02em; }
 .mg-lede { font-size: 16.5px; color: var(--ink-2); max-width: 34em; }

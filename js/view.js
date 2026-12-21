@@ -175,24 +175,34 @@ function siteFooter() {
 }
 
 // ---------- 描く ----------
-async function useDesign(id) {
-  if (current?.id === id) return current.mod;
-  const mod = await import(`./d${id}.js`);
-  document.getElementById('dcss').href = `css/d${id}.css`;
-  document.getElementById('dfont').href = mod.FONTS;
-  document.documentElement.dataset.design = id;
-  current = { id, mod };
-  rendered = false;
-  return mod;
+function loadCss(link, href) {
+  if (link.getAttribute('href') === href) return Promise.resolve();
+  return new Promise((res) => {
+    const t = setTimeout(res, 1500);
+    link.addEventListener('load', () => { clearTimeout(t); res(); }, { once: true });
+    link.href = href;
+  });
 }
 
+let seq = 0;
 async function render() {
-  const mod = await useDesign(S.design);
+  const my = ++seq;
+  const id = S.design;
+  const mod = await import(`./d${id}.js`);
+  if (my !== seq) return;
+  if (current?.id !== id) {
+    document.getElementById('dfont').href = mod.FONTS;
+    await loadCss(document.getElementById('dcss'), `css/d${id}.css`);
+    if (my !== seq) return;
+    document.documentElement.dataset.design = id;
+    current = { id, mod };
+    rendered = false;
+  }
   const H = helpers(S);
   const y = window.scrollY;
   const again = rendered;
   if (again) document.documentElement.classList.add('no-tr');
-  root.innerHTML = siteHeader() + `<main id="top" class="d${S.design}">${mod.render(H)}</main>` + siteFooter();
+  root.innerHTML = siteHeader() + `<main id="top" class="d${id}">${mod.render(H)}</main>` + siteFooter();
   if (again) window.scrollTo(0, y);
   mod.mount?.(root, H);
   reveal(again);
@@ -200,7 +210,6 @@ async function render() {
   rendered = true;
 }
 
-// clip-path で隠した要素は見えている面積が0とみなされるので、外側の要素で見張る
 let io;
 function reveal(instant) {
   io?.disconnect();
@@ -248,7 +257,8 @@ function reveal(instant) {
 }
 
 function focusOn(sec, k) {
-  const target = (k && (root.querySelector(`[data-k="${k}"]`) || root.querySelector(`[data-i="${k}"]`))) || root.querySelector(`[data-sec="${sec}"]`);
+  const kk = CSS.escape(k);
+  const target = (k && (root.querySelector(`[data-k="${kk}"]`) || root.querySelector(`[data-i="${kk}"]`))) || root.querySelector(`[data-sec="${CSS.escape(sec)}"]`);
   if (!target) return;
   const block = target.closest('[data-i]') || target;
   const top = block.getBoundingClientRect().top + window.scrollY - (k ? window.innerHeight * 0.28 : 56);
@@ -263,6 +273,7 @@ function focusOn(sec, k) {
 
 // 選ぶ画面からの知らせ（同じサイトからだけ受け取る）
 window.addEventListener('message', (e) => {
+  if (!inFrame || e.source !== window.parent) return;
   if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
   if (e.data.type === 'state') {
     const designChanged = e.data.state?.design !== S.design;
@@ -281,9 +292,17 @@ document.addEventListener('submit', (e) => {
   if (msg) msg.hidden = false;
 });
 
+// ページ内リンクは # を書き換えずに動かす（共有リンクの #s= を消さないため）
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('a[href="#top"], a[href^="tel:"]');
-  if (a && a.getAttribute('href').startsWith('tel:') && !matchMedia('(pointer:coarse)').matches) e.preventDefault();
+  const a = e.target.closest('a[href]');
+  if (!a || e.defaultPrevented) return;
+  const href = a.getAttribute('href');
+  if (href.startsWith('tel:') && !matchMedia('(pointer:coarse)').matches) e.preventDefault();
+  if (!href.startsWith('#')) return;
+  e.preventDefault();
+  const el = href === '#top' ? null : document.getElementById(href.slice(1));
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+  else window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 if (!inFrame) {

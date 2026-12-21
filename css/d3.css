@@ -18,8 +18,8 @@
   line-height: 1.9;
   overflow: hidden;
 }
-.d3 h1, .d3 h2, .d3 h3, .d3 p, .d3 ul, .d3 ol, .d3 dl, .d3 dd, .d3 figure, .d3 blockquote { margin: 0; padding: 0; }
-.d3 ul, .d3 ol { list-style: none; }
+.d3 :where(h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote) { margin: 0; padding: 0; }
+.d3 :where(ul, ol) { list-style: none; }
 .ln-k { font: 800 12px/1 var(--road); letter-spacing: .22em; color: var(--teal); }
 .ln-note { font-size: 12px; color: var(--mute); margin-top: 16px; }
 

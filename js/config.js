@@ -11,7 +11,6 @@ const stage = $('stage');
 let S = load();
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (S.step >= UI.length) S.step = 0;
-save(S);
 let ready = false;
 let dev = 'pc';
 
@@ -25,7 +24,7 @@ function changed() {
   counts();
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; post({ type: 'state', state: S }); });
+  setTimeout(() => { queued = false; post({ type: 'state', state: S }); }, 40);
 }
 function point(k) {
   const ui = UI[S.step];
@@ -159,7 +158,7 @@ function summaryText() {
 }
 
 function shareUrl() {
-  return location.origin + location.pathname.replace(/index\.html$/, '') + shareHash(S);
+  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}view.html${shareHash(S)}`;
 }
 
 function done() {

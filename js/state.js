@@ -1,5 +1,8 @@
 // 選んだ内容の保存と読み込み。ブラウザの中（localStorage）と、共有用リンクの # のうしろに入れる
-import { defaults } from './schema.js';
+import { defaults, STEPS } from './schema.js';
+
+// 選択肢の質問ごとに、受け取ってよい値
+const OPTS = Object.fromEntries(STEPS.flatMap((st) => (st.qs || []).filter((q) => q.t === 'choice').map((q) => [q.id, new Set(['', ...q.opts.map(([v]) => v)])])));
 
 const KEY = 'lp-recruit-demo-v1';
 const MAX = 240;
@@ -17,7 +20,7 @@ export function clean(raw) {
   if (Number.isInteger(raw.step) && raw.step >= 0 && raw.step < 20) out.step = raw.step;
   for (const k of Object.keys(base.on)) if (typeof raw.on?.[k] === 'boolean') out.on[k] = raw.on[k];
   for (const k of Object.keys(base.v)) if (typeof raw.v?.[k] === 'string') out.v[k] = raw.v[k].slice(0, MAX);
-  for (const k of Object.keys(base.pick)) if (typeof raw.pick?.[k] === 'string') out.pick[k] = raw.pick[k].slice(0, 20);
+  for (const k of Object.keys(base.pick)) if (OPTS[k]?.has(raw.pick?.[k])) out.pick[k] = raw.pick[k];
   for (const [k, val] of Object.entries(raw.note || {})) {
     if (/^note[A-Z][a-z]+$/.test(k) && typeof val === 'string') out.note[k] = val.slice(0, 1200);
   }
@@ -59,8 +62,7 @@ function diff(s) {
   d.on = pickDiff('on');
   d.v = pickDiff('v');
   d.pick = pickDiff('pick');
-  const notes = Object.fromEntries(Object.entries(s.note).filter(([, v]) => v && v.trim()));
-  if (Object.keys(notes).length) d.note = notes;
+  // ひとことはコピーする文面に入るので、リンクには入れない（長くなりすぎるため）
   return d;
 }
 
@@ -81,7 +83,7 @@ export function shareHash(s) {
 }
 
 export function readHash(hash = location.hash) {
-  const m = /^#s=([A-Za-z0-9_-]{4,20000})$/.exec(hash);
+  const m = /^#s=([A-Za-z0-9_-]{4,60000})$/.exec(hash);
   if (!m) return null;
   try {
     return clean(JSON.parse(fromB64(m[1])));
