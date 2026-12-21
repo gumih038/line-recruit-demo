@@ -1,0 +1,91 @@
+// 選んだ内容の保存と読み込み。ブラウザの中（localStorage）と、共有用リンクの # のうしろに入れる
+import { defaults } from './schema.js';
+
+const KEY = 'lp-recruit-demo-v1';
+const MAX = 240;
+
+export function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// 外から来た値は、知っている項目と型だけを受け取る
+export function clean(raw) {
+  const base = defaults();
+  if (!raw || typeof raw !== 'object') return base;
+  const out = { ...base, on: { ...base.on }, v: { ...base.v }, pick: { ...base.pick }, note: {} };
+  if ([1, 2, 3].includes(raw.design)) out.design = raw.design;
+  if (Number.isInteger(raw.step) && raw.step >= 0 && raw.step < 20) out.step = raw.step;
+  for (const k of Object.keys(base.on)) if (typeof raw.on?.[k] === 'boolean') out.on[k] = raw.on[k];
+  for (const k of Object.keys(base.v)) if (typeof raw.v?.[k] === 'string') out.v[k] = raw.v[k].slice(0, MAX);
+  for (const k of Object.keys(base.pick)) if (typeof raw.pick?.[k] === 'string') out.pick[k] = raw.pick[k].slice(0, 20);
+  for (const [k, val] of Object.entries(raw.note || {})) {
+    if (/^note[A-Z][a-z]+$/.test(k) && typeof val === 'string') out.note[k] = val.slice(0, 1200);
+  }
+  return out;
+}
+
+export function load() {
+  const fromHash = readHash();
+  if (fromHash) return fromHash;
+  try {
+    return clean(JSON.parse(localStorage.getItem(KEY) || 'null'));
+  } catch {
+    return defaults();
+  }
+}
+
+export function save(s) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* 容量や設定で保存できないときは、その場の画面だけで続ける */
+  }
+}
+
+export function reset() {
+  try { localStorage.removeItem(KEY); } catch { /* 同上 */ }
+  return defaults();
+}
+
+// 初期値から変えたところだけをリンクに入れる
+function diff(s) {
+  const base = defaults();
+  const d = { design: s.design };
+  const pickDiff = (part) => {
+    const o = {};
+    for (const k of Object.keys(s[part])) if (s[part][k] !== base[part][k]) o[k] = s[part][k];
+    return Object.keys(o).length ? o : undefined;
+  };
+  d.on = pickDiff('on');
+  d.v = pickDiff('v');
+  d.pick = pickDiff('pick');
+  const notes = Object.fromEntries(Object.entries(s.note).filter(([, v]) => v && v.trim()));
+  if (Object.keys(notes).length) d.note = notes;
+  return d;
+}
+
+function toB64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromB64(b64) {
+  const bin = atob(b64.replace(/-/g, '+').replace(/_/g, '/'));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+export function shareHash(s) {
+  return '#s=' + toB64(JSON.stringify(diff(s)));
+}
+
+export function readHash(hash = location.hash) {
+  const m = /^#s=([A-Za-z0-9_-]{4,20000})$/.exec(hash);
+  if (!m) return null;
+  try {
+    return clean(JSON.parse(fromB64(m[1])));
+  } catch {
+    return null;
+  }
+}

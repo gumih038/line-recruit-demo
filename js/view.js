@@ -1,0 +1,302 @@
+// 見本のページ本体。選ぶ画面の右側（iframe）でも、単独でも開ける
+import { COMPANY, JOBS, PHOTOS, ALT, DAYS, VOICES, INSTA } from './schema.js';
+import { load, clean, esc } from './state.js';
+
+const root = document.getElementById('root');
+const inFrame = window.self !== window.top;
+document.documentElement.classList.toggle('in-frame', inFrame);
+
+let S = load();
+let current = null; // { id, mod }
+let rendered = false;
+
+// ---------- デザインが共通で使う道具 ----------
+function helpers(s) {
+  const on = (id) => !!s.on[id];
+  const raw = (k) => String(s.v[k] || '').trim();
+  const f = (k, ph = '○○') => (raw(k)
+    ? `<span class="vk" data-k="${k}">${esc(raw(k))}</span>`
+    : `<mark class="vb" data-k="${k}">${ph}</mark>`);
+  const P = PHOTOS[s.pick.faces] || PHOTOS.show;
+  const img = (name, attrs = '') => (name
+    ? `<img src="img/${name}.webp" alt="${esc(ALT[name] || '')}" decoding="async" ${attrs}>`
+    : '');
+  const jobOn = { sales: on('jobSales'), crew: on('jobCrew') };
+  const order = (on('salesFirst') ? ['sales', 'crew'] : ['crew', 'sales']).filter((j) => jobOn[j]);
+  const range = (a, b) => `月給 ${f(a)}万〜${f(b)}万円`;
+  const pay = { sales: on('paySales') ? range('paySalesMin', 'paySalesMax') : '', crew: on('payCrew') ? range('payCrewMin', 'payCrewMax') : '' };
+
+  const quota = {
+    none: '個人のノルマはありません',
+    team: '個人のノルマはなく、会社全体の目標だけです',
+    yes: '個人の目標があります',
+    hide: '',
+    '': '<mark class="vb" data-k="quota">ノルマの有無</mark>',
+  }[s.pick.quota] ?? '';
+  const expSales = { any: '業界の経験は問いません', exp: '路面標示や建設の営業経験がある方', hide: '' }[s.pick.expSales] ?? '';
+
+  const allow = [['alQual', '資格手当'], ['alSkill', '技能手当'], ['alPost', '役職手当'], ['alCommute', '通勤手当'], ['alMove', '現場への移動費']]
+    .filter(([id]) => on(id)).map(([, l]) => l);
+  if (raw('alOther')) allow.push(`<span class="vk" data-k="alOther">${esc(raw('alOther'))}</span>`);
+
+  const perkDefs = [
+    ['bIns', '社会保険完備', '雇用・労災・健康・厚生年金', 'shield'],
+    ['bLic', '資格の費用は全額会社負担', '受験料も講習費も。路面標示施工技能士、施工管理技士など', 'cert'],
+    ['bRetire', '退職金制度', '長く働く人のために', 'coin'],
+    ['bGear', '作業服・保護具を支給', '夏の暑さ対策の装備も', 'helmet'],
+    ['bHealth', '年1回の健康診断', '', 'heart'],
+    ['bTrain', '新人研修・技術研修', '先輩の班に入って覚えます', 'book'],
+    ['bCar', '車で通勤できる', '駐車場があります', 'car'],
+    ['bSalesCar', '営業は社用車で移動', '', 'car'],
+    ['bTrip', '社員旅行・レクリエーション', '釣り大会、年度末の打ち上げなど', 'flag'],
+  ];
+  const perks = perkDefs.filter(([id]) => on(id)).map(([id, t, d, icon]) => ({ id, t, d, icon }));
+  for (const k of ['perkX1', 'perkX2']) if (raw(k)) perks.push({ id: k, t: `<span class="vk" data-k="${k}">${esc(raw(k))}</span>`, d: '', icon: 'plus' });
+
+  const awardDefs = [
+    ['aSubsidy', '2026.12', '埼玉県の新技術・新製品開発支援補助金に採択', '路面標示のAIアシストユニットを開発しています'],
+    ['aUniv', '2026', '東京工芸大学 芸術学部とデザイン研究', '看板や公共の場所にデザインを持ち込む取り組み'],
+    ['aTayou', '2025.12', '埼玉県「多様な働き方実践企業」に認定', '時間単位の有給、特別休暇、仕事と育児・介護の両立'],
+    ['aAlly', '2025.11', '埼玉県「アライチャレンジ企業」に登録', '性の多様性を尊重する会社として県に登録'],
+    ['aSdgs', '2025.10', '埼玉県SDGsパートナーに登録', '資格を取る社員を増やす目標を掲げています'],
+    ['aMaster', '', '社員が「建設マスター」に', '優れた技能者として国土交通大臣から表彰'],
+  ];
+  const awards = awardDefs.filter(([id]) => on(id)).map(([id, when, t, d]) => ({ id, when, t, d }));
+
+  const holidayBits = [];
+  if (on('offDays')) holidayBits.push(f('offDaysTxt', '休みの曜日'));
+  if (on('longOff')) holidayBits.push(`夏休み ${f('summerDays', '○')}日、年末年始 ${f('winterDays', '○')}日`);
+  else holidayBits.push('夏期休暇、年末年始休暇');
+
+  const n = (k) => { const x = parseFloat(raw(k).replace(/[^\d.]/g, '')); return Number.isFinite(x) ? x : null; };
+
+  const honest = [];
+  if (on('nightWork')) honest.push({ id: 'nightWork', t: '夜の工事があります', d: `交通の少ない夜に道路を止めて工事をする日が、月${f('nightTimes', '○')}回ほどあります。16:00に集まり、翌4:00ごろ解散です。${on('nightPay') ? `1回ごとに${f('nightYen')}円の手当がつきます。` : ''}` });
+  if (on('season')) honest.push({ id: 'season', t: '夏は暑く、冬は寒い', d: '外の仕事です。夏の装備や休憩の取り方は、入社の前にお見せします。' });
+  if (on('busy')) honest.push({ id: 'busy', t: '1月から3月は忙しい', d: '役所の工事は年度末に集まります。その分、ほかの時期に休みを取ります。' });
+
+  const insta = on('insta') ? INSTA.filter(([, , faces]) => s.pick.faces === 'show' || !faces).map(([name, cap]) => ({ name, cap })) : [];
+  const voices = on('voices') ? VOICES : [];
+  const team = [];
+  if (on('staff')) team.push({ k: 'staffN', label: '社員', v: f('staffN'), unit: '名' });
+  if (on('age')) {
+    team.push({ k: 'ageAvg', label: '平均年齢', v: f('ageAvg'), unit: '歳' });
+    team.push({ k: 'age20', label: '20代', v: f('age20', '○'), unit: '名' });
+    team.push({ k: 'age30', label: '30代', v: f('age30', '○'), unit: '名' });
+  }
+
+  return { s, on, raw, f, n, P, img, alt: (name) => ALT[name] || '', order, jobOn, pay, quota, expSales, allow, perks, awards, holidayBits, honest, insta, voices, team, DAYS, JOBS, COMPANY, esc };
+}
+
+// 募集要項。中身は3案で同じで、見た目だけ各デザインのCSSで変える
+export function reqRows(job, H) {
+  const { on, f, pay, expSales, perks, holidayBits } = H;
+  const rows = [];
+  rows.push(['仕事', job === 'sales'
+    ? '営業・施工管理（国や市、県警、元請けからの工事の受注、見積もり、段取り、現場の確認）'
+    : '路面標示の施工（白線や文字を描く、古い線を消す）']);
+  rows.push(['雇用', '正社員']);
+  if (pay[job]) rows.push(['給与', `${pay[job]}${job === 'sales' ? '（経験や資格を考えて決めます）' : '（基本給に技能手当を含む）'}`, job === 'sales' ? 'paySales' : 'payCrew']);
+  const money = [];
+  if (on('bonus')) money.push(`賞与 ${f('bonusTxt')}`);
+  if (on('raise')) money.push(`昇給 ${f('raiseTxt')}`);
+  if (money.length) rows.push(['賞与・昇給', money.join('、')]);
+  if (H.allow.length) rows.push(['手当', H.allow.join('、') + (on('nightPay') && job === 'crew' ? `、夜の工事の手当（1回 ${f('nightYen')}円）` : '')]);
+  rows.push(['勤務地', `本社（${COMPANY.address}）${job === 'crew' ? 'から各現場へ' : ''}${on('transfer') ? '。転勤はありません' : ''}`]);
+  if (on('hours')) rows.push(['勤務時間', `${f('hoursTxt')}（実働8時間）${job === 'crew' && on('nightWork') ? `。夜の工事の日は16:00〜翌4:00（月${f('nightTimes', '○')}回ほど）` : ''}`]);
+  if (on('overtime')) rows.push(['残業', `月平均${f('overtimeH')}時間${on('overPay') ? '。残業代は全額支給' : ''}`]);
+  if (on('holiday')) rows.push(['休日', `年間休日${f('holidayDays')}日。${holidayBits.join('、')}`]);
+  rows.push(['応募資格', job === 'sales'
+    ? `普通自動車免許${expSales ? `。${expSales}` : ''}`
+    : '18〜59歳。未経験の方も歓迎、普通自動車免許']);
+  if (perks.length) rows.push(['待遇', perks.map((p) => p.t).join('、')]);
+  return rows;
+}
+
+export function reqTable(job, H, cls = 'req') {
+  return `<table class="${cls}"><tbody>${reqRows(job, H).map(([k, v, i]) => `<tr${i ? ` data-i="${i}"` : ''}><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// 応募フォーム（見本なので送らない）
+export function applyForm(H, cls = 'af') {
+  const { on, order, JOBS: J } = H;
+  if (!on('form')) return '';
+  return `<form class="${cls}" data-demo-form data-i="form" novalidate>
+  <label><span>お名前</span><input name="n" autocomplete="off" placeholder="山田 太郎"></label>
+  <label><span>電話番号</span><input name="t" inputmode="tel" autocomplete="off" placeholder="090-0000-0000"></label>
+  <fieldset><legend>気になる仕事</legend>
+    ${order.map((j, i) => `<label class="${cls}__r"><input type="radio" name="j" ${i === 0 ? 'checked' : ''}><span>${J[j].name}</span></label>`).join('')}
+    <label class="${cls}__r"><input type="radio" name="j"><span>まだ決めていない</span></label>
+  </fieldset>
+  ${on('visit') ? `<label class="${cls}__c"><input type="checkbox" name="v"><span>まずは話を聞くだけ、見学だけ</span></label>` : ''}
+  <button type="submit">この内容で送る</button>
+  <p class="${cls}__msg" role="status" hidden>見本なので、送信はされません。</p>
+</form>`;
+}
+
+export function applyFacts(H) {
+  const { on, f } = H;
+  const out = [];
+  if (on('reply')) out.push(`${f('replyDays', '○')}営業日以内に担当者からお電話します`);
+  if (on('visit')) out.push('話を聞くだけ、見学だけでも大丈夫です');
+  if (on('resume')) out.push('履歴書は面接の当日で大丈夫です');
+  if (on('saturday')) out.push('土曜の面接もできます');
+  if (on('line')) out.push('LINEでも受け付けています');
+  return out;
+}
+
+export function telBlock(H, cls = 'tel') {
+  const { on, f } = H;
+  if (!on('tel')) return '';
+  return `<a class="${cls}" href="tel:${COMPANY.tel.replace(/-/g, '')}" data-i="tel"><span class="${cls}__no">${COMPANY.tel}</span><span class="${cls}__hr">受付 ${f('telHours', '○○〜○○')}</span></a>`;
+}
+
+const NAV = ['ホーム', '会社案内', '事業内容', '施工実績', '採用情報', 'ギャラリー'];
+
+function siteHeader() {
+  return `<header class="site-hd">
+  <a class="site-hd__logo" href="#top"><img src="img/logo-white.png" width="640" height="146" alt="${COMPANY.name}"></a>
+  <nav aria-label="サイト"><ul>${NAV.map((l) => `<li><a href="#top"${l === '採用情報' ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul></nav>
+  <span class="site-hd__menu" aria-hidden="true"><i></i><i></i></span>
+</header>`;
+}
+
+function siteFooter() {
+  return `<footer class="site-ft">
+  <div class="site-ft__in">
+    <div>
+      <p class="site-ft__logo"><img src="img/logo-white.png" width="640" height="146" alt="${COMPANY.name}" loading="lazy"></p>
+      <address>〒338-0014 ${COMPANY.address}<br>TEL <a href="tel:0488533005">${COMPANY.tel}</a>（代）　FAX 048-853-0439</address>
+    </div>
+    <div class="site-ft__assoc"><img src="img/jcasm.webp" width="768" height="179" alt="JCASM" loading="lazy"><p>一般社団法人<br>全国道路標識・標示業協会 会員</p></div>
+  </div>
+  <p class="site-ft__copy">© ${COMPANY.name}</p>
+</footer>`;
+}
+
+// ---------- 描く ----------
+async function useDesign(id) {
+  if (current?.id === id) return current.mod;
+  const mod = await import(`./d${id}.js`);
+  document.getElementById('dcss').href = `css/d${id}.css`;
+  document.getElementById('dfont').href = mod.FONTS;
+  document.documentElement.dataset.design = id;
+  current = { id, mod };
+  rendered = false;
+  return mod;
+}
+
+async function render() {
+  const mod = await useDesign(S.design);
+  const H = helpers(S);
+  const y = window.scrollY;
+  const again = rendered;
+  if (again) document.documentElement.classList.add('no-tr');
+  root.innerHTML = siteHeader() + `<main id="top" class="d${S.design}">${mod.render(H)}</main>` + siteFooter();
+  if (again) window.scrollTo(0, y);
+  mod.mount?.(root, H);
+  reveal(again);
+  if (again) requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('no-tr')));
+  rendered = true;
+}
+
+// clip-path で隠した要素は見えている面積が0とみなされるので、外側の要素で見張る
+let io;
+function reveal(instant) {
+  io?.disconnect();
+  const els = [...root.querySelectorAll('[data-rv]')];
+  if (document.documentElement.classList.contains('still')) { els.forEach((el) => el.classList.add('in')); return; }
+  if (instant) {
+    const h = window.innerHeight;
+    els.forEach((el) => { if (el.getBoundingClientRect().top < h * 1.1) el.classList.add('in'); });
+  }
+  const watch = new Map();
+  io = new IntersectionObserver((ents) => {
+    ents.forEach((e) => {
+      if (!e.isIntersecting) return;
+      (watch.get(e.target) || []).forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top > window.innerHeight * 0.95) return;
+        setTimeout(() => el.classList.add('in'), Number(el.dataset.rv) || 0);
+      });
+    });
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0 });
+  els.filter((el) => !el.classList.contains('in')).forEach((el) => {
+    const clipped = getComputedStyle(el).clipPath !== 'none';
+    const target = clipped ? el.parentElement : el;
+    if (!watch.has(target)) watch.set(target, []);
+    watch.get(target).push(el);
+    io.observe(target);
+  });
+  // 外側の要素がすでに見えていて、中身があとから画面に入る場合
+  const late = () => {
+    const h = window.innerHeight * 0.92;
+    let left = 0;
+    els.forEach((el) => {
+      if (el.classList.contains('in')) return;
+      left += 1;
+      if (el.getBoundingClientRect().top < h) setTimeout(() => el.classList.add('in'), Number(el.dataset.rv) || 0);
+    });
+    if (!left) window.removeEventListener('scroll', onScroll);
+  };
+  let tick = false;
+  const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(() => { tick = false; late(); }); } };
+  window.removeEventListener('scroll', reveal.prev || (() => {}));
+  reveal.prev = onScroll;
+  window.addEventListener('scroll', onScroll, { passive: true });
+  requestAnimationFrame(late);
+}
+
+function focusOn(sec, k) {
+  const target = (k && (root.querySelector(`[data-k="${k}"]`) || root.querySelector(`[data-i="${k}"]`))) || root.querySelector(`[data-sec="${sec}"]`);
+  if (!target) return;
+  const block = target.closest('[data-i]') || target;
+  const top = block.getBoundingClientRect().top + window.scrollY - (k ? window.innerHeight * 0.28 : 56);
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  if (k) {
+    const el = target.closest('[data-i]') || target;
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+}
+
+// 選ぶ画面からの知らせ（同じサイトからだけ受け取る）
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+  if (e.data.type === 'state') {
+    const designChanged = e.data.state?.design !== S.design;
+    S = clean(e.data.state);
+    render().then(() => { if (designChanged) window.scrollTo(0, 0); });
+  }
+  if (e.data.type === 'focus') focusOn(String(e.data.sec || ''), String(e.data.k || ''));
+  if (e.data.type === 'ping' && inFrame) window.parent.postMessage({ type: 'ready' }, location.origin);
+});
+
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('[data-demo-form]');
+  if (!form) return;
+  e.preventDefault();
+  const msg = form.querySelector('[role="status"]');
+  if (msg) msg.hidden = false;
+});
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href="#top"], a[href^="tel:"]');
+  if (a && a.getAttribute('href').startsWith('tel:') && !matchMedia('(pointer:coarse)').matches) e.preventDefault();
+});
+
+if (!inFrame) {
+  const band = document.createElement('div');
+  band.className = 'demo-band';
+  band.innerHTML = 'デザイン確認用の見本です。実際の求人ではありません。<a href="./">選ぶ画面へ</a>';
+  document.body.prepend(band);
+  document.documentElement.classList.add('has-band');
+}
+
+const q = new URLSearchParams(location.search);
+// ?still で動きを止めて全部出す（確認用の画面撮り）
+if (q.has('still')) document.documentElement.classList.add('no-tr', 'still');
+if (['1', '2', '3'].includes(q.get('d'))) S.design = Number(q.get('d'));
+render();
+if (inFrame) window.parent.postMessage({ type: 'ready' }, location.origin);

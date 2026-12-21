@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>採用ページの見本を選ぶ | ライン企画工業株式会社様</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Overpass:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/config.css">
+</head>
+<body>
+<header class="cf-top">
+  <p class="cf-top__brand"><img src="img/logo-white.png" width="640" height="146" alt="ライン企画工業株式会社"><span>採用ページの見本</span></p>
+  <nav class="cf-steps" aria-label="ステップ" id="steps"></nav>
+  <p class="cf-top__left" id="left" aria-live="polite"></p>
+</header>
+<div class="cf">
+  <section class="cf-panel" aria-label="質問">
+    <div class="cf-panel__in" id="panel"></div>
+    <footer class="cf-nav">
+      <button type="button" class="cf-nav__back" id="back">戻る</button>
+      <button type="button" class="cf-nav__peek" id="peek">見本を見る</button>
+      <button type="button" class="cf-nav__next" id="next">次へ</button>
+    </footer>
+  </section>
+  <section class="cf-preview" id="preview" aria-label="見本">
+    <div class="cf-preview__bar">
+      <div class="cf-dev" role="group" aria-label="見る大きさ">
+        <button type="button" data-dev="pc" aria-pressed="true">パソコン</button>
+        <button type="button" data-dev="sp" aria-pressed="false">スマホ</button>
+      </div>
+      <p class="cf-preview__hint">応募する人の多くはスマホで見ます</p>
+      <a class="cf-preview__open" id="open" href="view.html" target="_blank" rel="noopener">大きく開く</a>
+      <button type="button" class="cf-preview__close" id="close">閉じる</button>
+    </div>
+    <div class="cf-stage" id="stage"><iframe id="frame" src="view.html" title="採用ページの見本"></iframe></div>
+  </section>
+</div>
+<div class="cf-toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/config.js"></script>
+</body>
+</html>
