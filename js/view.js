@@ -202,7 +202,7 @@ async function render() {
   const y = window.scrollY;
   const again = rendered;
   if (again) document.documentElement.classList.add('no-tr');
-  root.innerHTML = siteHeader() + `<main id="top" class="d${id}">${mod.render(H)}</main>` + siteFooter();
+  root.innerHTML = siteHeader() + `<main id="top" class="d${id}" data-pal="${S.pal?.[id] || 'a'}">${mod.render(H)}</main>` + siteFooter();
   if (again) window.scrollTo(0, y);
   mod.mount?.(root, H);
   reveal(again);

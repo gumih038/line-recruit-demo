@@ -1,5 +1,5 @@
 // 選んだ内容の保存と読み込み。ブラウザの中（localStorage）と、共有用リンクの # のうしろに入れる
-import { defaults, STEPS } from './schema.js';
+import { defaults, STEPS, PALETTES } from './schema.js';
 
 // 選択肢の質問ごとに、受け取ってよい値
 const OPTS = Object.fromEntries(STEPS.flatMap((st) => (st.qs || []).filter((q) => q.t === 'choice').map((q) => [q.id, new Set(['', ...q.opts.map(([v]) => v)])])));
@@ -21,6 +21,9 @@ export function clean(raw) {
   for (const k of Object.keys(base.on)) if (typeof raw.on?.[k] === 'boolean') out.on[k] = raw.on[k];
   for (const k of Object.keys(base.v)) if (typeof raw.v?.[k] === 'string') out.v[k] = raw.v[k].slice(0, MAX);
   for (const k of Object.keys(base.pick)) if (OPTS[k]?.has(raw.pick?.[k])) out.pick[k] = raw.pick[k];
+  if (raw.pick?.dnone === 'yes') out.pick.dnone = 'yes';
+  out.pal = { ...base.pal };
+  for (const d of [1, 2, 3]) if (PALETTES[d].some((p) => p.id === raw.pal?.[d])) out.pal[d] = raw.pal[d];
   for (const [k, val] of Object.entries(raw.note || {})) {
     if (/^note[A-Z][a-z]+$/.test(k) && typeof val === 'string') out.note[k] = val.slice(0, 1200);
   }
@@ -62,6 +65,7 @@ function diff(s) {
   d.on = pickDiff('on');
   d.v = pickDiff('v');
   d.pick = pickDiff('pick');
+  d.pal = pickDiff('pal');
   // ひとことはコピーする文面に入るので、リンクには入れない（長くなりすぎるため）
   return d;
 }

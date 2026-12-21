@@ -1,8 +1,7 @@
 // 選ぶ画面。左で答えると、右の見本（iframe）がその場で変わる
-import { STEPS, DESIGNS, SRC, blanks } from './schema.js';
+import { STEPS, DESIGNS, SRC, PALETTES, blanks, visibleSteps } from './schema.js';
 import { load, save, reset, esc, shareHash } from './state.js';
 
-const UI = [{ id: 'intro', title: 'はじめに', sec: 'top' }, ...STEPS];
 const $ = (id) => document.getElementById(id);
 const panel = $('panel');
 const frame = $('frame');
@@ -10,7 +9,10 @@ const stage = $('stage');
 
 let S = load();
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-if (S.step >= UI.length) S.step = 0;
+// 「この中にない」を選んだときだけ、好みの質問のステップが入る
+const ui = () => [{ id: 'intro', title: 'はじめに', sec: 'top' }, ...visibleSteps(S)];
+const stepIndex = (id) => ui().findIndex((u) => u.id === id);
+if (S.step >= ui().length) S.step = 0;
 let ready = false;
 let dev = 'pc';
 
@@ -27,8 +29,8 @@ function changed() {
   setTimeout(() => { queued = false; post({ type: 'state', state: S }); }, 40);
 }
 function point(k) {
-  const ui = UI[S.step];
-  setTimeout(() => post({ type: 'focus', sec: ui.sec, k }), 90);
+  const cur = ui()[S.step];
+  setTimeout(() => post({ type: 'focus', sec: cur?.sec || 'top', k }), 90);
 }
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
@@ -83,16 +85,23 @@ function question(q) {
       <div class="cf-opts" role="radiogroup" aria-label="${esc(q.label)}">${q.opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${S.pick[q.id] === v}" data-pick="${q.id}" data-val="${v}">${l}</button>`).join('')}</div>
     </div>`;
   }
+  if (q.t === 'text') {
+    return `<div class="cf-q">
+      <div class="cf-q__head"><div class="cf-q__t"><p class="cf-q__label">${q.label}</p></div></div>
+      ${q.desc ? `<p class="cf-q__desc">${q.desc}</p>` : ''}
+      <div class="cf-fields cf-fields--extra">${q.fields.map((f) => `<label class="cf-f is-wide"><input data-k="${f.k}" value="${esc(S.v[f.k] || '')}" placeholder="${esc(f.ph)}" aria-label="${esc(q.label)}" autocomplete="off"></label>`).join('')}</div>
+    </div>`;
+  }
   if (q.t === 'cards') {
     return `<div class="cf-q" data-q="cards">
       <div class="cf-q__head"><div class="cf-q__t"><p class="cf-q__label">${q.label}</p>${badge(q.src)}</div></div>
-      <p class="cf-q__desc">押すと、載せる・載せないが切り替わります</p>
+      <p class="cf-q__desc">${q.def === false ? '当てはまるものを押してください' : '押すと、載せる・載せないが切り替わります'}</p>
       <div class="cf-cards">${q.items.map(([id, t, d]) => `<button type="button" class="cf-card" data-flip="${id}" aria-pressed="${S.on[id]}"><span class="cf-card__box" aria-hidden="true"></span><b>${t}</b>${d ? `<span>${d}</span>` : ''}</button>`).join('')}</div>
       ${q.extra ? `<div class="cf-fields cf-fields--extra">${q.extra.map((f) => `<label class="cf-f is-wide"><input data-k="${f.k}" value="${esc(S.v[f.k] || '')}" placeholder="${esc(f.ph)}" aria-label="${esc(f.ph)}" autocomplete="off"></label>`).join('')}</div>` : ''}
     </div>`;
   }
   if (q.t === 'note') {
-    return `<label class="cf-note"><span>ひとこと<small>直してほしいところ、気になることがあれば（なくても大丈夫です）</small></span><textarea data-note="${q.k}" rows="3" maxlength="1200">${esc(S.note[q.k] || '')}</textarea></label>`;
+    return `<label class="cf-note"><span>${q.label || 'ひとこと'}<small>${q.sub || '直してほしいところ、気になることがあれば（なくても大丈夫です）'}</small></span><textarea data-note="${q.k}" rows="3" maxlength="1200">${esc(S.note[q.k] || '')}</textarea></label>`;
   }
   return '';
 }
@@ -108,13 +117,31 @@ function intro() {
   <button type="button" class="cf-start" data-go="1">はじめる</button>`;
 }
 
+function swatches(cls = 'cf-sw') {
+  return PALETTES[S.design].map((p) => `<button type="button" class="${cls}" data-pal="${p.id}" aria-pressed="${S.pal[S.design] === p.id}" title="${p.name}">
+    <span class="${cls}__dot" style="--c1:${p.sw[0]};--c2:${p.sw[1]};--c3:${p.sw[2]}" aria-hidden="true"></span><span class="${cls}__name">${p.name}</span></button>`).join('');
+}
+
 function designs() {
-  return `<div class="cf-designs">${DESIGNS.map((d) => `<button type="button" class="cf-design" data-design="${d.id}" aria-pressed="${S.design === d.id}">
-    <span class="cf-design__img"><img src="img/thumb-${d.id}.webp" alt="" width="600" height="375" loading="lazy"></span>
+  const none = S.pick.dnone === 'yes';
+  const cur = DESIGNS.find((d) => d.id === S.design);
+  return `<div class="cf-designs">${DESIGNS.map((d) => `<button type="button" class="cf-design" data-design="${d.id}" aria-pressed="${!none && S.design === d.id}">
+    <span class="cf-design__img"><img src="img/thumb-${d.id}.webp" alt="" width="600" height="338" loading="lazy"></span>
     <span class="cf-design__no">${d.id}</span>
     <b>${d.name}</b><span class="cf-design__en">${d.en}</span>
     <span class="cf-design__lead">${d.lead}</span>
-  </button>`).join('')}</div>`;
+  </button>`).join('')}
+  <button type="button" class="cf-design cf-design--none" data-dnone aria-pressed="${none}">
+    <span class="cf-design__no">?</span>
+    <b>この中にない</b><span class="cf-design__en">OTHER</span>
+    <span class="cf-design__lead">3つとも大まかなイメージです。近いものが無ければ、次の画面で色や雰囲気の好みを聞かせてください。</span>
+  </button></div>
+  ${none ? `<p class="cf-memo">右の見本は、仮に「${cur.id} ${cur.name}」を出しています。次の「デザインの好み」で、色や雰囲気を教えてください。</p>` : ''}
+  <div class="cf-q cf-pal">
+    <div class="cf-q__head"><div class="cf-q__t"><p class="cf-q__label">配色を変える</p><span class="cf-src">${cur.id} ${cur.name}</span></div></div>
+    <p class="cf-q__desc">押すと、見本全体の色が変わります。見本の右上からも、いつでも変えられます。</p>
+    <div class="cf-sws">${swatches()}</div>
+  </div>`;
 }
 
 // ---------- まとめ ----------
@@ -129,21 +156,32 @@ function valText(q) {
 
 function summary() {
   const d = DESIGNS.find((x) => x.id === S.design);
-  const out = [{ title: 'デザイン', lines: [{ s: 'pick', t: `${d.id} ${d.name}` }] }];
-  for (const st of STEPS) {
+  const pal = PALETTES[S.design].find((p) => p.id === S.pal[S.design]);
+  const head = S.pick.dnone === 'yes'
+    ? [{ s: 'pick', t: '3つの中にない（好みは「デザインの好み」に）' }, { s: 'pick', t: `見本で見ていたのは ${d.id} ${d.name}　配色 ${pal.name}` }]
+    : [{ s: 'pick', t: `${d.id} ${d.name}` }, { s: 'pick', t: `配色 ${pal.name}` }];
+  const out = [{ title: 'デザイン', lines: head }];
+  for (const st of visibleSteps(S)) {
     if (!st.qs) continue;
     const lines = [];
     for (const q of st.qs) {
       if (q.t === 'toggle') lines.push(S.on[q.id] ? { s: 'on', t: `${q.label}${q.fields ? `　${valText(q)}` : ''}`, blank: q.fields && valText(q).includes('未記入') } : { s: 'off', t: q.label });
       if (q.t === 'choice') { const o = q.opts.find(([v]) => v === S.pick[q.id]); lines.push({ s: 'pick', t: `${q.label}　${o ? o[1] : '（未選択）'}`, blank: !o }); }
-      if (q.t === 'cards') {
+      if (q.t === 'text') {
+        const vals = q.fields.map((f) => (S.v[f.k] || '').trim()).filter(Boolean);
+        if (vals.length) lines.push({ s: 'pick', t: `${q.label.replace(/（.*）$/, '')}　${vals.join(' / ')}` });
+      }
+      if (q.t === 'cards' && q.def === false) {
+        const yes = q.items.filter(([id]) => S.on[id]).map(([, t]) => t);
+        lines.push({ s: 'pick', t: `${q.label.replace(/（.*）$/, '')}　${yes.length ? yes.join('、') : '（未選択）'}` });
+      } else if (q.t === 'cards') {
         const yes = q.items.filter(([id]) => S.on[id]).map(([, t]) => t);
         const no = q.items.filter(([id]) => !S.on[id]).map(([, t]) => t);
         const extra = (q.extra || []).map((f) => (S.v[f.k] || '').trim()).filter(Boolean);
         if (yes.length || extra.length) lines.push({ s: 'on', t: `${q.label.replace(/^載せる/, '')}　${[...yes, ...extra].join('、')}` });
         if (no.length) lines.push({ s: 'off', t: no.join('、') });
       }
-      if (q.t === 'note' && (S.note[q.k] || '').trim()) lines.push({ s: 'note', t: S.note[q.k].trim() });
+      if (q.t === 'note' && (S.note[q.k] || '').trim()) lines.push({ s: 'note', t: `${q.label ? `${q.label}　` : ''}${S.note[q.k].trim()}` });
     }
     out.push({ title: st.title, lines });
   }
@@ -164,7 +202,7 @@ function shareUrl() {
 function done() {
   const left = blanks(S);
   const icon = { on: '<i class="is-on">載せる</i>', off: '<i class="is-off">載せない</i>', pick: '<i class="is-pick">選んだ</i>', note: '<i class="is-note">ひとこと</i>' };
-  return `${left.length ? `<div class="cf-left"><p><b>まだ空いているところが ${left.length} か所あります</b>分からないところは空けたまま送っても大丈夫です</p><ul>${dedupe(left).map((b) => `<li><button type="button" data-go="${b.step + 1}">${UI[b.step + 1].title}　${b.label}</button></li>`).join('')}</ul></div>` : '<div class="cf-left is-ok"><p><b>空いているところはありません</b></p></div>'}
+  return `${left.length ? `<div class="cf-left"><p><b>まだ空いているところが ${left.length} か所あります</b>分からないところは空けたまま送っても大丈夫です</p><ul>${dedupe(left).map((b) => `<li><button type="button" data-go="${stepIndex(b.step)}">${ui()[stepIndex(b.step)].title}　${b.label}</button></li>`).join('')}</ul></div>` : '<div class="cf-left is-ok"><p><b>空いているところはありません</b></p></div>'}
   <div class="cf-send">
     <button type="button" class="cf-send__main" data-act="copy">選んだ内容をコピー</button>
     <p>コピーしたら、メールかLINEに貼り付けて送ってください。見本のリンクも一緒に入ります。</p>
@@ -183,26 +221,28 @@ function dedupe(list) {
 }
 
 // ---------- 画面を組む ----------
-function draw() {
-  const ui = UI[S.step];
-  const last = UI.length - 1;
-  let html = `<p class="cf-panel__no">${S.step === 0 ? 'はじめに' : `STEP ${S.step} / ${last}`}</p><h1>${ui.title}</h1>`;
-  if (ui.id === 'intro') html += intro();
-  else if (ui.id === 'design') html += `<p class="cf-lead">${ui.lead}</p>${designs()}`;
-  else if (ui.id === 'done') html += `<p class="cf-lead">${ui.lead}</p>${done()}`;
-  else html += `<p class="cf-lead">${ui.lead}</p>${ui.qs.map(question).join('')}`;
+function draw(keep = false) {
+  const y = panel.scrollTop;
+  const list = ui();
+  const cur = list[S.step];
+  const last = list.length - 1;
+  let html = `<p class="cf-panel__no">${S.step === 0 ? 'はじめに' : `STEP ${S.step} / ${last}`}</p><h1>${cur.title}</h1>`;
+  if (cur.id === 'intro') html += intro();
+  else if (cur.id === 'design') html += `<p class="cf-lead">${cur.lead}</p>${designs()}`;
+  else if (cur.id === 'done') html += `<p class="cf-lead">${cur.lead}</p>${done()}`;
+  else html += `<p class="cf-lead">${cur.lead}</p>${cur.qs.map(question).join('')}`;
   panel.innerHTML = html;
-  panel.parentElement.scrollTop = 0;
-  panel.scrollTop = 0;
+  panel.scrollTop = keep ? y : 0;
   $('back').hidden = S.step === 0;
   $('next').hidden = S.step === 0 || S.step === last;
-  $('next').textContent = S.step === last - 1 ? '確認へ' : '次へ';
+  $('next').textContent = S.step === last - 1 ? '確認へ' : list[S.step + 1]?.id === 'taste' ? '好みの質問へ' : '次へ';
   steps();
   counts();
+  pals();
 }
 
 function steps() {
-  $('steps').innerHTML = UI.slice(1).map((u, i) => `<button type="button" data-go="${i + 1}"${S.step === i + 1 ? ' aria-current="step"' : ''}><span class="cf-steps__no">${i + 1}</span><span class="cf-steps__t">${u.title}</span><span class="cf-steps__n" data-n="${i}"></span></button>`).join('');
+  $('steps').innerHTML = ui().slice(1).map((u, i) => `<button type="button" data-go="${i + 1}"${S.step === i + 1 ? ' aria-current="step"' : ''}><span class="cf-steps__no">${i + 1}</span><span class="cf-steps__t">${u.title}</span><span class="cf-steps__n" data-n="${u.id}"></span></button>`).join('');
 }
 
 function counts() {
@@ -218,8 +258,22 @@ function counts() {
   $('open').href = `view.html${shareHash(S)}`;
 }
 
+function pals() {
+  $('pals').innerHTML = swatches('cf-psw');
+}
+
+function setPal(id) {
+  S.pal = { ...S.pal, [S.design]: id };
+  document.querySelectorAll('[data-pal]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pal === id)));
+  changed();
+}
+$('pals').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pal]');
+  if (b) setPal(b.dataset.pal);
+});
+
 function go(n) {
-  S.step = Math.max(0, Math.min(UI.length - 1, n));
+  S.step = Math.max(0, Math.min(ui().length - 1, n));
   save(S);
   draw();
   point('');
@@ -245,6 +299,8 @@ panel.addEventListener('click', (e) => {
   }
   if (b.dataset.pick) {
     S.pick[b.dataset.pick] = b.dataset.val;
+    // 「いちばん近いのは」で選んだ案を、仮の見本として出す
+    if (b.dataset.pick === 'tNear' && ['1', '2', '3'].includes(b.dataset.val)) { S.design = Number(b.dataset.val); pals(); }
     b.parentElement.querySelectorAll('[data-pick]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     b.closest('.cf-q')?.classList.remove('is-need');
     changed();
@@ -257,11 +313,13 @@ panel.addEventListener('click', (e) => {
     changed();
     return point(S.on[id] ? id : '');
   }
-  if (b.dataset.design) {
-    S.design = Number(b.dataset.design);
-    panel.querySelectorAll('[data-design]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (b.dataset.pal) return setPal(b.dataset.pal);
+  if (b.dataset.design || b.hasAttribute('data-dnone')) {
+    if (b.dataset.design) S.design = Number(b.dataset.design);
+    S.pick.dnone = b.dataset.design ? '' : 'yes';
     changed();
-    if (document.body.classList.contains('is-narrow')) toast('見本が切り替わりました。下の「見本を見る」で確かめられます');
+    draw(true);
+    if (b.dataset.design && document.body.classList.contains('is-narrow')) toast('見本が切り替わりました。下の「見本を見る」で確かめられます');
     return undefined;
   }
   if (b.dataset.act) return act(b.dataset.act);

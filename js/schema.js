@@ -15,6 +15,29 @@ export const DESIGNS = [
   { id: 3, name: '2つの仕事を見比べる', en: '2 LANES', lead: '営業と施工を左右の車線に並べ、1日の流れや給料を見比べられます。今のサイトにいちばん近い色です。', thumb: 'img/thumb-3.webp' },
 ];
 
+// 3案それぞれの配色。見本の右上や「デザインを選ぶ」でワンクリックで切り替える
+// sw は切り替えボタンに出す色（地、文字、差し色）
+export const PALETTES = {
+  1: [
+    { id: 'a', name: '紙と橙', sw: ['#f1f2ee', '#15191d', '#e8561c'] },
+    { id: 'b', name: '紺と青緑', sw: ['#f2f5f6', '#0f2438', '#319391'] },
+    { id: 'c', name: '夜の黒と黄', sw: ['#15181b', '#eceee8', '#f2c200'] },
+    { id: 'd', name: '白と赤', sw: ['#fbfbf9', '#1a1a1a', '#d8261c'] },
+  ],
+  2: [
+    { id: 'a', name: '黄と墨', sw: ['#f5c400', '#121314', '#f6f6f1'] },
+    { id: 'b', name: '青緑と紺', sw: ['#5cc6c1', '#0b2236', '#f3f6f6'] },
+    { id: 'c', name: '橙と紺', sw: ['#ff8a3d', '#10202f', '#f7f5f2'] },
+    { id: 'd', name: '空色と墨', sw: ['#9ad6f2', '#121314', '#f5f7f8'] },
+  ],
+  3: [
+    { id: 'a', name: '紺（今のサイト）', sw: ['#0b2540', '#319391', '#f0a21b'] },
+    { id: 'b', name: '深い青緑', sw: ['#0d3b3c', '#4fc0b4', '#f2b134'] },
+    { id: 'c', name: '黒と橙', sw: ['#16191d', '#5bc0be', '#ff8a3d'] },
+    { id: 'd', name: '明るい青', sw: ['#1d4e89', '#3fb5b1', '#f6b73c'] },
+  ],
+};
+
 export const SRC = {
   hw: '今の求人票',
   pub: 'サイトに出ている',
@@ -28,6 +51,20 @@ export const STEPS = [
   {
     id: 'design', title: 'デザインを選ぶ', sec: 'top',
     lead: '作りの違う3つの見本です。押すと右の見本が切り替わります。あとから何度でも変えられます。',
+  },
+  {
+    id: 'taste', title: 'デザインの好み', sec: 'top', when: (st) => st.pick.dnone === 'yes',
+    lead: '3つの見本に近いものが無いときは、好みを教えてください。分かるところだけで大丈夫です。右の見本は仮のものです。',
+    qs: [
+      { t: 'choice', id: 'tNear', label: '3つの中で、いちばん近いのは', src: '', def: '', opts: [['1', '1 雑誌'], ['2', '2 質問と答え'], ['3', '3 2つの仕事'], ['0', 'どれも違う']] },
+      { t: 'cards', label: '雰囲気（いくつでも）', src: '', def: false, items: [['tmSincere', 'まじめで誠実'], ['tmFriendly', '親しみやすい'], ['tmStrong', '力強い'], ['tmBright', '明るく元気'], ['tmCalm', '落ち着いて上品'], ['tmTech', '技術の会社らしく']] },
+      { t: 'choice', id: 'tColor', label: '色', src: '', def: '', opts: [['site', '今のサイトに合わせる（紺と青緑）'], ['bright', '明るい色'], ['calm', '落ち着いた色'], ['white', '白を多めにすっきり'], ['any', 'おまかせ']] },
+      { t: 'choice', id: 'tPhoto', label: '写真の見せ方', src: '', def: '', opts: [['big', '大きく1枚ずつ'], ['many', 'たくさん並べる'], ['few', '少なめで文字中心'], ['any', 'おまかせ']] },
+      { t: 'choice', id: 'tType', label: '文字', src: '', def: '', opts: [['read', '読みやすさを第一に'], ['impact', '見出しは大きく目立つように'], ['any', 'おまかせ']] },
+      { t: 'choice', id: 'tMotion', label: '動き', src: '', def: '', opts: [['more', '多めに動かす'], ['less', '控えめに'], ['none', '動かさない']] },
+      { t: 'text', label: 'いいなと思うサイト（あれば）', desc: '採用ページでも、ほかの業種のサイトでも大丈夫です', fields: [{ k: 'tRef1', ph: 'サイトの名前かURL', wide: true }, { k: 'tRef2', ph: 'サイトの名前かURL', wide: true }] },
+      { t: 'note', k: 'noteTaste', label: 'こうはしたくない、ということ', sub: '例 派手すぎるのは困る、若者向けに寄せすぎない' },
+    ],
   },
   {
     id: 'job', title: '募集する仕事', sec: 'job',
@@ -229,12 +266,12 @@ export const ALT = {
 
 // 状態の初期値を質問から作る
 export function defaults() {
-  const s = { design: 1, step: 0, on: {}, v: {}, pick: {}, note: {} };
+  const s = { design: 1, step: 0, on: {}, v: {}, pick: { dnone: '' }, note: {}, pal: { 1: 'a', 2: 'a', 3: 'a' } };
   for (const st of STEPS) {
     for (const q of st.qs || []) {
       if (q.t === 'toggle') s.on[q.id] = !!q.on;
       if (q.t === 'choice') s.pick[q.id] = q.def;
-      if (q.t === 'cards') for (const [id] of q.items) s.on[id] = true;
+      if (q.t === 'cards') for (const [id] of q.items) s.on[id] = q.def !== false;
       for (const f of q.fields || []) if (f.k) s.v[f.k] = f.def || '';
       for (const f of q.extra || []) s.v[f.k] = '';
     }
@@ -242,16 +279,21 @@ export function defaults() {
   return s;
 }
 
+// いま見せるステップ（「この中にない」のときだけ好みの質問が入る）
+export function visibleSteps(s) {
+  return STEPS.filter((st) => !st.when || st.when(s));
+}
+
 // 載せる設定なのにまだ空いている欄（1つの質問に欄が2つあっても1か所と数える）
 export function blanks(s) {
   const list = [];
-  STEPS.forEach((st, i) => {
+  for (const st of visibleSteps(s)) {
     for (const q of st.qs || []) {
-      if (q.t === 'choice' && q.src === 'blank' && !s.pick[q.id]) list.push({ step: i, k: q.id, label: q.label });
+      if (q.t === 'choice' && q.src === 'blank' && !s.pick[q.id]) list.push({ step: st.id, k: q.id, label: q.label });
       if (q.t !== 'toggle' || !s.on[q.id]) continue;
       const empty = (q.fields || []).find((f) => f.k && !String(s.v[f.k] || '').trim());
-      if (empty) list.push({ step: i, k: empty.k, label: q.label });
+      if (empty) list.push({ step: st.id, k: empty.k, label: q.label });
     }
-  });
+  }
   return list;
 }

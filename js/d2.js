@@ -30,12 +30,43 @@ export function mount(root) {
   root.querySelectorAll('.qa[data-q]').forEach((el) => spy.observe(el));
 }
 
+// 最初の画面の背景。交差点の路面標示を上から見た図面（線の色は配色に合わせて変わる）
+function plan() {
+  const bars = (x0, y0, n, w, h, gx, gy) => Array.from({ length: n }, (_, i) => `<rect x="${x0 + i * gx}" y="${y0 + i * gy}" width="${w}" height="${h}"/>`).join('');
+  const dim = (x1, y1, x2, y2, label, tx, ty) => `<g class="qa-plan__dim"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text x="${tx}" y="${ty}">${label}</text></g>`;
+  return `<svg class="qa-hero__plan" viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+  <g class="qa-plan__road">
+    <path d="M0 520H1080V0M1380 0V520H1600M0 820H1080V900M1380 900V820H1600"/>
+  </g>
+  <g class="qa-plan__flow">
+    <path d="M0 670H900M1470 670H1600M1230 0V420M1230 910V900"/>
+    <path d="M0 595H900M0 745H900M1470 595H1600M1470 745H1600"/>
+  </g>
+  <g class="qa-plan__paint">
+    ${bars(950, 528, 7, 96, 22, 0, 42)}
+    ${bars(1088, 430, 7, 22, 72, 42, 0)}
+    <rect x="918" y="522" width="10" height="148"/>
+    <rect x="1232" y="508" width="146" height="10"/>
+    <path d="M700 632h70v-14l36 20-36 20v-14h-70z"/>
+    <path d="M540 558h60v-12l30 18-30 18v-12h-60z M600 564v-26h12l-18-30-18 30h12v20z"/>
+    <path d="M330 632l60-20 60 20-60 20z" class="qa-plan__line"/>
+    <path d="M330 557l60-20 60 20-60 20z" class="qa-plan__line"/>
+  </g>
+  ${dim(240, 520, 240, 595, '3.5m', 252, 565)}
+  ${dim(950, 494, 1046, 494, '4.0m', 974, 484)}
+  ${dim(918, 852, 1380, 852, '15.0m', 1120, 880)}
+  <g class="qa-plan__title"><rect x="1290" y="40" width="270" height="96"/><path d="M1290 76H1560M1390 76V136"/>
+    <text x="1302" y="66">路面標示 平面図</text><text x="1302" y="112">S=1:200</text><text x="1402" y="112">交差点 No.12</text></g>
+</svg>`;
+}
+
 function hero(H, qs) {
   const { img, P } = H;
   const pic = P.cut
     ? `<figure class="qa-hero__cut" data-rv="300">${img(P.cut, 'fetchpriority="high"')}</figure>`
     : `<figure class="qa-hero__ph" data-rv="300">${img(P.hero, 'fetchpriority="high"')}</figure>`;
   return `<section class="qa-hero" data-sec="top">
+  ${plan()}
   <div class="qa-hero__txt">
     <p class="qa-hero__k" data-rv>ライン企画工業 採用情報</p>
     <h1><span data-rv="80">聞きにくいこと、</span><span data-rv="200">先に答えます。</span></h1>
