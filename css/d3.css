@@ -16,7 +16,7 @@
   font-family: var(--ud);
   font-size: 15.5px;
   line-height: 1.9;
-  overflow: hidden;
+  overflow-x: clip;
 }
 .d3 :where(h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote) { margin: 0; padding: 0; }
 .d3 :where(ul, ol) { list-style: none; }
