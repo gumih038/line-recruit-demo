@@ -255,7 +255,7 @@ function counts() {
     el.hidden = !n;
   });
   $('left').innerHTML = left.length ? `空いている欄 <b>${left.length}</b>` : '空いている欄 <b>0</b>';
-  $('open').href = `view.html${shareHash(S)}`;
+  $('open').href = `view.html?live${shareHash(S)}`;
 }
 
 function pals() {

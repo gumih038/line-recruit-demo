@@ -1,6 +1,6 @@
 // 見本のページ本体。選ぶ画面の右側（iframe）でも、単独でも開ける
 import { COMPANY, JOBS, PHOTOS, ALT, DAYS, VOICES, INSTA } from './schema.js';
-import { load, clean, esc } from './state.js';
+import { load, loadSaved, clean, esc, shareHash, KEY } from './state.js';
 
 const root = document.getElementById('root');
 const inFrame = window.self !== window.top;
@@ -317,5 +317,19 @@ const q = new URLSearchParams(location.search);
 // ?still で動きを止めて全部出す（確認用の画面撮り）
 if (q.has('still')) document.documentElement.classList.add('no-tr', 'still');
 if (['1', '2', '3'].includes(q.get('d'))) S.design = Number(q.get('d'));
+
+// 選ぶ画面の「大きく開く」から開いたページ（?live）は、選ぶ画面で変えた内容をそのまま追いかける
+if (!inFrame && q.has('live')) {
+  S = loadSaved() || S;
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY || !e.newValue) return;
+    let next;
+    try { next = clean(JSON.parse(e.newValue)); } catch { return; }
+    const designChanged = next.design !== S.design;
+    S = next;
+    history.replaceState(null, '', `?live${shareHash(S)}`);
+    render().then(() => { if (designChanged) window.scrollTo(0, 0); });
+  });
+}
 render();
 if (inFrame) window.parent.postMessage({ type: 'ready' }, location.origin);

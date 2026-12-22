@@ -4,7 +4,7 @@ import { defaults, STEPS, PALETTES } from './schema.js';
 // 選択肢の質問ごとに、受け取ってよい値
 const OPTS = Object.fromEntries(STEPS.flatMap((st) => (st.qs || []).filter((q) => q.t === 'choice').map((q) => [q.id, new Set(['', ...q.opts.map(([v]) => v)])])));
 
-const KEY = 'lp-recruit-demo-v1';
+export const KEY = 'lp-recruit-demo-v1';
 const MAX = 240;
 
 export function esc(s) {
@@ -31,12 +31,16 @@ export function clean(raw) {
 }
 
 export function load() {
-  const fromHash = readHash();
-  if (fromHash) return fromHash;
+  return readHash() || loadSaved() || defaults();
+}
+
+// このブラウザに保存してある内容（なければ null）
+export function loadSaved() {
   try {
-    return clean(JSON.parse(localStorage.getItem(KEY) || 'null'));
+    const raw = localStorage.getItem(KEY);
+    return raw ? clean(JSON.parse(raw)) : null;
   } catch {
-    return defaults();
+    return null;
   }
 }
 
