@@ -1,6 +1,7 @@
 // 選ぶ画面。左で答えると、右の見本（iframe）がその場で変わる
 import { STEPS, DESIGNS, SRC, PALETTES, blanks, visibleSteps } from './schema.js';
 import { load, save, reset, esc, shareHash } from './state.js';
+import { canSend, sendResult } from './send.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('panel');
@@ -8,6 +9,8 @@ const frame = $('frame');
 const stage = $('stage');
 
 let S = load();
+let sender = ''; // 送る人の名前（送るときだけ使い、保存はしない）
+let sentAt = ''; // 送った時刻（この画面を開いているあいだだけ覚える）
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 // 「この中にない」を選んだときだけ、好みの質問のステップが入る
 const ui = () => [{ id: 'intro', title: 'はじめに', sec: 'top' }, ...visibleSteps(S)];
@@ -111,7 +114,7 @@ function intro() {
   <ol class="cf-how">
     <li><b>デザインを3つから選ぶ</b><span>作りの違う3案です。あとから何度でも変えられます</span></li>
     <li><b>載せる・載せないを選び、空いている数字を埋める</b><span><mark>黄色</mark>のところが、まだ埋まっていない欄です</span></li>
-    <li><b>最後に、選んだ内容をコピーして送る</b><span>メールかLINEに貼り付けるだけです</span></li>
+    ${canSend() ? '<li><b>最後に、ボタンで送る</b><span>選んだ内容が、制作の担当者にそのまま届きます</span></li>' : '<li><b>最後に、選んだ内容をコピーして送る</b><span>メールかLINEに貼り付けるだけです</span></li>'}
   </ol>
   <p class="cf-memo">途中で閉じても、このパソコン（スマホ）に残ります。分からないところは空けたままで大丈夫です。全部で10分ほどです。</p>
   <button type="button" class="cf-start" data-go="1">はじめる</button>`;
@@ -203,16 +206,57 @@ function done() {
   const left = blanks(S);
   const icon = { on: '<i class="is-on">載せる</i>', off: '<i class="is-off">載せない</i>', pick: '<i class="is-pick">選んだ</i>', note: '<i class="is-note">ひとこと</i>' };
   return `${left.length ? `<div class="cf-left"><p><b>まだ空いているところが ${left.length} か所あります</b>分からないところは空けたまま送っても大丈夫です</p><ul>${dedupe(left).map((b) => `<li><button type="button" data-go="${stepIndex(b.step)}">${ui()[stepIndex(b.step)].title}　${b.label}</button></li>`).join('')}</ul></div>` : '<div class="cf-left is-ok"><p><b>空いているところはありません</b></p></div>'}
-  <div class="cf-send">
+  ${sendBox()}
+  <div class="cf-sum">${summary().map((sec) => `<section><h2>${sec.title}</h2><ul>${sec.lines.map((l) => `<li class="${l.blank ? 'is-blank' : ''}">${icon[l.s]}<span>${esc(l.t)}</span></li>`).join('')}</ul></section>`).join('')}</div>
+  <button type="button" class="cf-reset" data-act="reset">最初からやり直す</button>`;
+}
+
+function sendBox() {
+  if (!canSend()) {
+    return `<div class="cf-send">
     <button type="button" class="cf-send__main" data-act="copy">選んだ内容をコピー</button>
     <p>コピーしたら、メールかLINEに貼り付けて送ってください。見本のリンクも一緒に入ります。</p>
     <div class="cf-send__sub">
       <button type="button" data-act="link">見本のリンクだけコピー</button>
       <button type="button" data-act="file">テキストで保存</button>
     </div>
-  </div>
-  <div class="cf-sum">${summary().map((sec) => `<section><h2>${sec.title}</h2><ul>${sec.lines.map((l) => `<li class="${l.blank ? 'is-blank' : ''}">${icon[l.s]}<span>${esc(l.t)}</span></li>`).join('')}</ul></section>`).join('')}</div>
-  <button type="button" class="cf-reset" data-act="reset">最初からやり直す</button>`;
+  </div>`;
+  }
+  return `<div class="cf-send">
+    <label class="cf-send__name"><span>お名前</span><input type="text" id="sendName" maxlength="60" autocomplete="name" placeholder="例 山田 太郎" value="${esc(sender)}"></label>
+    <input type="text" class="cf-hp" id="sendHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button type="button" class="cf-send__main" data-act="send">${sentAt ? '直した内容をもう一度送る' : 'この内容を送る'}</button>
+    <p id="sendMsg" role="status">${sentAt ? `${sentAt}に送りました。直したいところがあれば、直してもう一度送ってください。` : '押すと、選んだ内容と見本のリンクが制作の担当者に届きます。送ったあとに直して、もう一度送っても大丈夫です。'}</p>
+    <div class="cf-send__sub">
+      <button type="button" data-act="copy">内容をコピー</button>
+      <button type="button" data-act="link">リンクだけコピー</button>
+      <button type="button" data-act="file">テキストで保存</button>
+    </div>
+  </div>`;
+}
+
+async function send() {
+  const btn = panel.querySelector('[data-act="send"]');
+  const msg = $('sendMsg');
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = '送っています…';
+  msg.classList.remove('is-err');
+  const r = await sendResult({ text: summaryText(), name: sender.trim(), website: $('sendHp')?.value || '' });
+  btn.disabled = false;
+  if (r.ok) {
+    const d = new Date();
+    sentAt = `${d.getHours()}時${String(d.getMinutes()).padStart(2, '0')}分`;
+    btn.textContent = '直した内容をもう一度送る';
+    msg.textContent = `${sentAt}に送りました。ありがとうございます。直したいところがあれば、直してもう一度送ってください。`;
+    toast('送りました。ありがとうございます');
+    return;
+  }
+  btn.textContent = sentAt ? '直した内容をもう一度送る' : 'この内容を送る';
+  msg.textContent = r.error === 'busy'
+    ? '続けて何度も送られたため、いまは受け付けていません。10分ほどおいて、もう一度お試しください。'
+    : '送れませんでした。お手数ですが「内容をコピー」を押して、メールかLINEで送ってください。';
+  msg.classList.add('is-err');
 }
 
 function dedupe(list) {
@@ -328,6 +372,7 @@ panel.addEventListener('click', (e) => {
 
 panel.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.id === 'sendName') { sender = el.value.slice(0, 60); return; }
   if (el.dataset.k) {
     let v = el.value;
     if (el.hasAttribute('data-num')) {
@@ -371,6 +416,7 @@ async function copy(text) {
 }
 
 async function act(a) {
+  if (a === 'send') return send();
   if (a === 'copy') toast(await copy(summaryText()) ? 'コピーしました。メールかLINEに貼り付けて送ってください' : 'コピーできませんでした。「テキストで保存」をお使いください');
   if (a === 'link') toast(await copy(shareUrl()) ? 'リンクをコピーしました。開くと、選んだ内容の見本がそのまま見られます' : 'コピーできませんでした');
   if (a === 'file') {

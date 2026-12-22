@@ -152,8 +152,15 @@ mark { background: var(--blank); padding: 0 .25em; border-radius: 2px; }
 .cf-send { background: #fff; border-radius: 12px; padding: 18px; border: 1px solid var(--rule); margin-bottom: 18px; }
 .cf-send__main { width: 100%; padding: 16px; border: 0; border-radius: 10px; background: var(--teal); color: #fff; font-size: 17px; font-weight: 700; }
 .cf-send > p { font-size: 13px; color: var(--mute); margin: 10px 0 12px; }
-.cf-send__sub { display: flex; gap: 8px; }
-.cf-send__sub button { flex: 1; padding: 10px 8px; border: 1.5px solid #b9c6cc; background: #fff; border-radius: 8px; font-size: 13px; font-weight: 700; }
+.cf-send__name { display: grid; gap: 6px; margin-bottom: 12px; }
+.cf-send__name span { font-size: 13px; font-weight: 700; color: var(--ink); }
+.cf-send__name input { width: 100%; padding: 12px 14px; border: 1.5px solid #b9c6cc; border-radius: 8px; font-size: 16px; }
+.cf-send__name input:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
+.cf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.cf-send__main:disabled { opacity: .6; cursor: progress; }
+.cf-send > p.is-err { color: #a3361a; font-weight: 700; }
+.cf-send__sub { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-send__sub button { flex: 1; white-space: nowrap; padding: 10px 8px; border: 1.5px solid #b9c6cc; background: #fff; border-radius: 8px; font-size: 13px; font-weight: 700; }
 .cf-sum section { margin-bottom: 16px; }
 .cf-sum h2 { font-size: 14px; margin: 0 0 6px; padding-bottom: 4px; border-bottom: 2px solid var(--navy); }
 .cf-sum ul { list-style: none; padding: 0; margin: 0; }
