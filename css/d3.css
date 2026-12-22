@@ -62,7 +62,7 @@
 .ln-hero__sign { position: absolute; z-index: 4; left: 50%; top: 36px; transform: translateX(-50%); background: #1b4c9c; color: #fff; border: 3px solid #fff; border-radius: 6px; padding: 10px 16px; font: 700 15px/1.45 var(--ud); text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
 
 /* 表示の切り替え */
-.ln-switch { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 16px; background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule); }
+.ln-switch { position: sticky; top: var(--hdr-fix, 0px); z-index: 10; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 16px; background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule); }
 .ln-switch p { font-size: 12px; color: var(--mute); font-weight: 700; }
 .ln-switch div { display: flex; background: var(--lane); padding: 4px; border-radius: 999px; }
 .ln-switch button { border: 0; background: none; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--mute); cursor: pointer; transition: background .3s, color .3s; }

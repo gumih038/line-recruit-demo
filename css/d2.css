@@ -71,7 +71,7 @@
 
 /* 質問の一覧（左に固定）と本文 */
 .qa-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
-.qa-idx { position: sticky; top: 0; align-self: start; padding: 40px 0 40px clamp(20px, 3vw, 40px); max-height: 100vh; }
+.qa-idx { position: sticky; top: var(--hdr-fix, 0px); align-self: start; padding: 40px 0 40px clamp(20px, 3vw, 40px); max-height: calc(100vh - var(--hdr-fix, 0px)); }
 .qa-idx p { font: 800 12px/1 var(--num); letter-spacing: .2em; color: var(--mute); margin-bottom: 14px; }
 .qa-idx a { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; text-decoration: none; font-size: 13.5px; font-weight: 700; color: var(--mute); transition: color .3s, transform .35s var(--ease); }
 .qa-idx a span { font: 800 14px/1 var(--num); }

@@ -40,7 +40,9 @@ function point(k) {
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
   if (e.data?.type === 'editText' && TEXTS[e.data.key]) openEdit(e.data.key);
+  if (e.data?.type === 'sitePage') siteMode(true);
   if (e.data?.type === 'ready') {
+    siteMode(false);
     ready = true;
     post({ type: 'state', state: S });
     point('');
@@ -321,6 +323,25 @@ function setPal(id) {
 $('pals').addEventListener('click', (e) => {
   const b = e.target.closest('[data-pal]');
   if (b) setPal(b.dataset.pal);
+});
+
+// ---------- 今のHPから入る ----------
+// 見本の枠に、今のホームページの写し（site/）を出す。「採用情報」を押すと新しい案に移るので、ページを移ったときの感じを確かめられる
+const siteBtn = $('site');
+function siteMode(on) {
+  siteBtn.setAttribute('aria-pressed', String(on));
+  siteBtn.textContent = on ? '採用ページに戻る' : '今のHPから入る';
+  document.body.classList.toggle('is-site', on);
+}
+siteBtn.addEventListener('click', () => {
+  if (siteBtn.getAttribute('aria-pressed') === 'true') {
+    frame.src = 'view.html';
+    siteMode(false);
+    return;
+  }
+  frame.src = 'site/index.html';
+  siteMode(true);
+  toast('今のホームページの写しです。上の「採用情報」を押すと、新しい案のページに移ります');
 });
 
 // ---------- 見出しと文章の書き換え ----------

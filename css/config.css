@@ -279,3 +279,16 @@ mark { background: var(--blank); padding: 0 .25em; border-radius: 2px; }
 .cf-hint::before { content: "✎ "; color: #e8843a; }
 @media (max-width: 1200px) { .cf-hint { display: none; } }
 @media (min-width: 1201px) { .cf-hint + .cf-preview__open { margin-left: 0; } }
+
+/* 今のHPから入る */
+.cf-site { border: 1.5px solid var(--navy); background: #fff; color: var(--navy); border-radius: 6px; padding: 6px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.cf-site:hover { background: #eef3f6; }
+.cf-site[aria-pressed="true"] { background: #f5c400; border-color: #f5c400; color: #121314; }
+.is-site .cf-pals { opacity: .35; pointer-events: none; }
+@media (max-width: 900px) { .cf-site { font-size: 12px; padding: 6px 8px; } }
+.cf-dev button, .cf-preview__open, .cf-site { white-space: nowrap; }
+@media (max-width: 1200px) {
+  .cf-preview__bar { gap: 8px; }
+  .cf-dev button { padding-inline: 9px; }
+  .cf-pals > span { display: none; }
+}

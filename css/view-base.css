@@ -12,28 +12,10 @@ img { max-width: 100%; display: block; }
 a { color: inherit; }
 button, input { font: inherit; }
 
-.demo-band { position: sticky; top: 0; z-index: 50; background: #ffd400; color: #1a1a1a; font: 700 12px/1.4 var(--sys); text-align: center; padding: 7px 12px; letter-spacing: .04em; }
+.demo-band { position: relative; z-index: 1; background: #ffd400; color: #1a1a1a; font: 700 12px/1.4 var(--sys); text-align: center; padding: 7px 12px; letter-spacing: .04em; }
 .demo-band a { margin-left: 1em; text-underline-offset: 3px; }
 
-/* 本体サイトのヘッダー（今のサイトと同じ紺） */
-.site-hd { position: relative; z-index: 20; display: flex; align-items: center; gap: 24px; height: 68px; padding: 0 28px; background: var(--navy); color: #fff; }
-.site-hd__logo img { width: 210px; height: auto; }
-.site-hd nav { margin-left: auto; }
-.site-hd ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.site-hd li a { display: block; padding: 8px 12px; font-size: 13.5px; font-weight: 600; text-decoration: none; opacity: .86; letter-spacing: .04em; }
-.site-hd li a[aria-current] { opacity: 1; box-shadow: inset 0 -2px 0 var(--teal); }
-.site-hd__menu { display: none; width: 34px; height: 34px; position: relative; }
-.site-hd__menu i { position: absolute; left: 6px; right: 6px; height: 2px; background: #fff; }
-.site-hd__menu i:first-child { top: 12px; }
-.site-hd__menu i:last-child { top: 21px; }
 
-.site-ft { background: #0d1822; color: #c9d3da; padding: 56px 28px 28px; font-size: 13px; }
-.site-ft__in { max-width: 1160px; margin: 0 auto; display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
-.site-ft__logo img { width: 240px; height: auto; }
-.site-ft address { font-style: normal; margin-top: 18px; line-height: 2; }
-.site-ft__assoc { display: flex; align-items: center; gap: 14px; }
-.site-ft__assoc img { width: 150px; height: auto; background: #fff; padding: 6px; border-radius: 2px; }
-.site-ft__copy { max-width: 1160px; margin: 40px auto 0; padding-top: 18px; border-top: 1px solid #22303c; font-size: 11px; opacity: .7; }
 
 /* 先方が書き込んだ値と、まだ空いている欄 */
 .vb { display: inline-block; line-height: 1.15; background: #fff1a6; color: #5b4a00; padding: 0 .3em; border-radius: 3px; box-shadow: inset 0 -2px 0 #e9c400; font-weight: inherit; }
@@ -50,15 +32,8 @@ button, input { font: inherit; }
 .no-tr [data-rv], .no-tr [data-rv] * { transition: none !important; }
 
 @media (max-width: 960px) {
-  .site-hd { height: 56px; padding: 0 16px; }
-  .site-hd__logo img { width: 170px; }
-  .site-hd nav { display: none; }
-  .site-hd__menu { display: block; margin-left: auto; }
-  .site-ft { padding: 40px 20px 24px; }
-}
+          }
 
-.has-band .ln-switch { top: 31px; }
-.has-band .qa-idx { top: 31px; }
 
 /* 選ぶ画面の中では、書き換えられる文に触れると点線で囲む */
 .in-frame .tx { cursor: text; border-radius: 2px; transition: outline-color .2s, background-color .2s; outline: 2px dashed transparent; outline-offset: 2px; }
@@ -68,3 +43,85 @@ button, input { font: inherit; }
 /* いちばん大きい見出しは、書き換えても行がはみ出さないよう、いちばん長い行が収まる大きさまで縮める */
 .mg-cover__main, .ln-hero h1, .qa-hero h1 { container-type: inline-size; }
 .tx--fit, .qa-hero h1[style] > span { font-size: min(1em, calc(100cqi / var(--len))); }
+
+/* ---------- 今のHPと同じヘッダーとフッター（line-planning.com を測った値） ---------- */
+@font-face { font-family: "lp-icon"; src: url("../site/wp-content/themes/swell/assets/fonts/icomoon.woff2") format("woff2"); font-display: block; }
+:root { --lp: #319391; --lp-ft: #329391; --lp-font: "Hiragino Sans", "Yu Gothic", sans-serif; --hdr-fix: 80px; }
+body { background: #f8f9fa; }
+html { scroll-padding-top: var(--hdr-fix); }
+.lp-obs { position: absolute; top: 100px; left: 0; width: 1px; height: 1px; pointer-events: none; }
+.lp-hd, .lp-fx, .lp-sp, .lp-ftblock, .lp-ft { font-family: var(--lp-font); letter-spacing: .1em; line-height: 1.8; }
+.lp-hd { position: relative; z-index: 100; background: var(--lp); color: #fff; padding-top: 8px; }
+.lp-hd__in { display: flex; align-items: stretch; max-width: 1296px; height: 123px; margin: 0 auto; padding: 0 48px; }
+.lp-hd__logo { display: flex; align-items: center; padding: 16px 0; margin-right: 24px; max-width: 400px; flex-shrink: 0; }
+.lp-hd__logo img { height: 91px; width: auto; max-width: 100%; object-fit: contain; }
+.lp-hd__nav { margin-left: auto; }
+.lp-gnav { display: flex; height: 100%; list-style: none; margin: 0; padding: 0; }
+.lp-gnav > li { position: relative; }
+.lp-gnav > li > a { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100%; padding: 0 12px; color: #fff; text-decoration: none; text-align: center; }
+.lp-gnav > li > a span { font-size: 17px; font-weight: 700; line-height: 1; }
+.lp-gnav > li > a::after { content: ""; position: absolute; left: 0; bottom: 0; width: 0; height: 2px; background: #fff; transition: width .25s, transform .25s; }
+.lp-gnav > li:hover > a::after, .lp-gnav > li.is-current > a::after { width: 100%; }
+.lp-sub { position: absolute; top: 100%; left: 50%; z-index: 2; transform: translateX(-50%); width: 240px; margin: 0; padding: 0; list-style: none; background: #fff; color: #333; box-shadow: 0 2px 4px rgba(0, 0, 0, .1); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.lp-gnav > li:hover > .lp-sub, .lp-gnav > li:focus-within > .lp-sub { opacity: 1; visibility: visible; }
+.lp-sub a { position: relative; display: block; padding: 8px 12px 8px 32px; font-size: 16px; line-height: 1.6; color: #333; text-decoration: none; }
+.lp-sub a::before { content: "\e921"; font-family: "lp-icon"; position: absolute; left: .5em; top: 50%; transform: translateY(-50%); font-size: 14px; }
+.lp-sub a span { position: relative; left: 0; font-size: .9em; font-weight: 400; transition: left .25s; }
+.lp-sub a:hover span { left: 4px; }
+.lp-hd__icon { display: none; }
+.lp-fx { position: fixed; top: 0; left: 0; z-index: 101; width: 100%; color: #fff; opacity: 0; visibility: hidden; transform: translateY(-80px); transition: .5s; }
+.lp-fx::before { content: ""; position: absolute; inset: 0; background: var(--lp); opacity: .9; }
+.lp-fx .lp-hd__in { position: relative; height: 80px; }
+.lp-fx .lp-hd__logo img { height: 48px; }
+html[data-scrolled] .lp-fx { opacity: 1; visibility: visible; transform: none; }
+.lp-sp { display: none; }
+.lp-note { position: fixed; left: 50%; bottom: 24px; z-index: 200; transform: translateX(-50%); background: #121314; color: #fff; font: 700 13px/1.6 var(--lp-font); padding: 10px 16px; border-radius: 8px; }
+
+.lp-ftblock { background: var(--lp-ft); color: #fff; padding: 34px 0; margin: 0 0 34px; }
+.lp-ftblock__in { max-width: 1296px; margin: 0 auto; padding: 0 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: end; }
+.lp-ftblock__l img { width: 404px; max-width: 100%; height: auto; }
+.lp-ftblock p { margin: 16px 0 0; font-size: 17px; line-height: 1.8; }
+.lp-ftblock__r { display: flex; align-items: flex-end; justify-content: flex-end; gap: 24px; }
+.lp-ftblock__r img { width: 223px; height: auto; }
+.lp-ftblock__r p { margin: 0; }
+.lp-ft { background: var(--lp-ft); color: #fff; padding: 16px 0; }
+.lp-ft__nav { display: flex; justify-content: center; flex-wrap: wrap; list-style: none; margin: 0; padding: 8px 0 16px; }
+.lp-ft__nav a { display: block; font-size: 13px; line-height: 1.6; padding: 0 .75em; color: #fff; text-decoration: none; border-left: 1px solid #fff; }
+.lp-ft__nav li:last-child a { border-right: 1px solid #fff; }
+.lp-ft__copy { margin: 0; font-size: 12px; text-align: center; }
+.lp-pagetop { position: fixed; right: 40px; bottom: 40px; z-index: 99; display: grid; place-content: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: var(--lp); font: 20px/1 "lp-icon"; text-decoration: none; box-shadow: 0 2px 4px rgba(0, 0, 0, .05), 0 4px 4px -4px rgba(0, 0, 0, .1); opacity: 0; visibility: hidden; transform: translateY(-8px); transition: .3s; }
+html[data-scrolled] .lp-pagetop { opacity: .75; visibility: visible; transform: none; }
+
+@media (max-width: 959px) {
+  :root { --hdr-fix: 69px; }
+  .lp-hd { position: sticky; top: 0; padding-top: 0; }
+  .lp-hd__in { height: 69px; padding: 0; justify-content: flex-end; }
+  .lp-hd__logo { margin-right: auto; padding: 10px 2vw; max-width: none; }
+  .lp-hd__logo img { height: 49px; }
+  .lp-hd__nav, .lp-fx { display: none; }
+  .lp-hd__icon { display: grid; place-content: center; width: 69px; height: 69px; padding: 0; border: 0; background: none; color: #fff; font: 24px/1 "lp-icon"; cursor: pointer; flex-shrink: 0; }
+  .lp-sp { display: block; position: fixed; inset: 0; z-index: 101; visibility: hidden; transition: visibility 0s .5s; }
+  .lp-sp.is-open { visibility: visible; transition-delay: 0s; }
+  .lp-sp__ov { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .5s; }
+  .lp-sp.is-open .lp-sp__ov { opacity: .6; }
+  .lp-sp__in { position: absolute; top: 0; right: 0; width: 88vw; height: 100%; overflow-y: auto; padding-top: 69px; background: #fdfdfd; transform: translateX(100%); transition: transform .45s ease-out; }
+  .lp-sp.is-open .lp-sp__in { transform: none; }
+  .lp-sp__close { position: absolute; top: 0; right: 0; width: 69px; height: 69px; padding: 0; border: 0; background: none; color: #333; font: 24px/1 "lp-icon"; cursor: pointer; }
+  .lp-sp__ttl { margin: 0 15.6px; padding: .5em .75em; background: var(--lp); color: #fff; font-size: 15.6px; font-weight: 700; }
+  .lp-sp ul { list-style: none; margin: 0 15.6px; padding: 0; }
+  .lp-sp li a { position: relative; display: block; padding: .75em 1em .75em 1.5em; font-size: 14.04px; color: #333; text-decoration: none; border-bottom: 1px solid rgba(199, 199, 199, .5); }
+  .lp-sp li a::before { content: "\e921"; font-family: "lp-icon"; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); }
+  .lp-sp li.is-child a { font-size: 12.64px; padding-left: 2.5em; }
+  .lp-ftblock { padding: 31.2px 0; margin-bottom: 31.2px; }
+  .lp-ftblock__in { grid-template-columns: 1fr; padding: 0 4vw; }
+  .lp-ftblock__l img { width: 100%; }
+  .lp-ftblock p { font-size: 15.6px; }
+  .lp-ftblock__r { flex-direction: column; align-items: flex-end; gap: 8px; }
+  .lp-ftblock__r p { align-self: flex-start; }
+  .lp-ft { padding: 14px 0; }
+  .lp-ft__nav { padding: 7px 4vw 14px; }
+  .lp-ft__nav a, .lp-ft__nav li:last-child a { font-size: 11.7px; padding: 2.9px 5.85px; border: 0; }
+  .lp-ft__copy { padding: 0 4vw; }
+  .lp-pagetop { right: 14px; bottom: 17.5px; }
+}
+.still .lp-fx, .still .lp-pagetop { transition: none; }

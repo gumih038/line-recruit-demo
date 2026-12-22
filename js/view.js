@@ -170,28 +170,81 @@ export function telBlock(H, cls = 'tel') {
   return `<a class="${cls}" href="tel:${COMPANY.tel.replace(/-/g, '')}" data-i="tel"><span class="${cls}__no">${COMPANY.tel}</span><span class="${cls}__hr">受付 ${f('telHours', '○○〜○○')}</span></a>`;
 }
 
-const NAV = ['ホーム', '会社案内', '事業内容', '施工実績', '採用情報', 'ギャラリー'];
+// 今のHP（line-planning.com）と同じヘッダーとフッター。採用情報以外は、写し（site/）のページへ
+const LOGO = 'site/wp-content/uploads/2025/09/%E3%83%A9%E3%82%A4%E3%83%B3%E4%BC%81%E7%94%BB%E5%B7%A5%E6%A5%AD%E6%A0%AA%E5%BC%8F%E4%BC%9A%E7%A4%BE-1884-x-430-px';
+const NAV = [
+  ['ホーム', 'site/'], ['会社案内', 'site/company/'], ['事業内容', 'site/business-content/'], ['施工実績', 'site/topics/'],
+  ['採用情報', '#top', ['中途採用', '新卒採用']], ['ギャラリー', 'site/gallery/'],
+];
+const FOOT_NAV = [['ホーム', 'site/'], ['事業内容', 'site/business-content/'], ['施工実績', 'site/topics/'], ['ギャラリー', 'site/gallery/'], ['会社案内', 'site/company/'], ['採用情報', '#top'], ['プライバシーポリシー', 'site/privacypolicy/']];
+
+const logoImg = (attrs = '') => `<img src="${LOGO}.png" srcset="${LOGO}-300x68.png 300w, ${LOGO}-768x175.png 768w, ${LOGO}-1024x234.png 1024w, ${LOGO}-1536x351.png 1536w, ${LOGO}.png 1884w" sizes="(max-width: 959px) 50vw, 800px" width="1884" height="430" alt="${COMPANY.name}" ${attrs}>`;
+const gnav = () => `<ul class="lp-gnav">${NAV.map(([t, href, sub]) => `<li${href === '#top' ? ' class="is-current"' : ''}><a href="${href}"${href === '#top' ? ' aria-current="page"' : ''}><span>${t}</span></a>${sub ? `<ul class="lp-sub">${sub.map((x) => `<li><a href="#top"><span>${x}</span></a></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>`;
 
 function siteHeader() {
-  return `<header class="site-hd">
-  <a class="site-hd__logo" href="#top"><img src="img/logo-white.png" width="640" height="146" alt="${COMPANY.name}"></a>
-  <nav aria-label="サイト"><ul>${NAV.map((l) => `<li><a href="#top"${l === '採用情報' ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul></nav>
-  <span class="site-hd__menu" aria-hidden="true"><i></i><i></i></span>
-</header>`;
+  return `<div class="lp-obs" aria-hidden="true"></div>
+<header class="lp-hd">
+  <div class="lp-hd__in">
+    <a class="lp-hd__logo" href="site/" title="${COMPANY.name}">${logoImg('fetchpriority="high"')}</a>
+    <nav class="lp-hd__nav" aria-label="サイト">${gnav()}</nav>
+    <button type="button" class="lp-hd__icon" data-lp="search" aria-label="検索ボタン">&#xe92e;</button>
+    <button type="button" class="lp-hd__icon" data-lp="menu" aria-label="メニューボタン" aria-controls="lp-sp" aria-expanded="false">&#xe91b;</button>
+  </div>
+</header>
+<div class="lp-fx" inert><div class="lp-hd__in"><a class="lp-hd__logo" href="site/">${logoImg('loading="lazy"')}</a><nav class="lp-hd__nav">${gnav()}</nav></div></div>
+<div class="lp-sp" id="lp-sp" role="dialog" aria-label="メニュー">
+  <div class="lp-sp__ov" data-lp="close"></div>
+  <div class="lp-sp__in">
+    <button type="button" class="lp-sp__close" data-lp="close" aria-label="閉じる">&#xe920;</button>
+    <p class="lp-sp__ttl">MENU</p>
+    <ul>${NAV.map(([t, href, sub]) => `<li><a href="${href}">${t}</a></li>${(sub || []).map((x) => `<li class="is-child"><a href="#top">${x}</a></li>`).join('')}`).join('')}</ul>
+  </div>
+</div>`;
 }
 
 function siteFooter() {
-  return `<footer class="site-ft">
-  <div class="site-ft__in">
-    <div>
-      <p class="site-ft__logo"><img src="img/logo-white.png" width="640" height="146" alt="${COMPANY.name}" loading="lazy"></p>
-      <address>〒338-0014 ${COMPANY.address}<br>TEL <a href="tel:0488533005">${COMPANY.tel}</a>（代）　FAX 048-853-0439</address>
-    </div>
-    <div class="site-ft__assoc"><img src="img/jcasm.webp" width="768" height="179" alt="JCASM" loading="lazy"><p>一般社団法人<br>全国道路標識・標示業協会 会員</p></div>
+  return `<div class="lp-ftblock">
+  <div class="lp-ftblock__in">
+    <div class="lp-ftblock__l"><img src="site/wp-content/uploads/2025/06/LOGO.png" width="942" height="234" alt="${COMPANY.name}" loading="lazy"><p>〒338-0014 ${COMPANY.address}<br>TEL：${COMPANY.tel}(代) 　FAX：048-853-0439</p></div>
+    <div class="lp-ftblock__r"><img src="site/wp-content/uploads/2025/06/JCASM-1024x239.jpg" width="1024" height="239" alt="JCASM" loading="lazy"><p>一般社団法人<br>全国道路標識・標示業協会 会員</p></div>
   </div>
-  <p class="site-ft__copy">© ${COMPANY.name}</p>
-</footer>`;
+</div>
+<footer class="lp-ft">
+  <ul class="lp-ft__nav">${FOOT_NAV.map(([t, href]) => `<li><a href="${href}">${t}</a></li>`).join('')}</ul>
+  <p class="lp-ft__copy"><span lang="en">&copy;</span> Copyright(C)2025 ${COMPANY.name} All Rights Reserved.</p>
+</footer>
+<a class="lp-pagetop" href="#top" aria-label="ページの先頭へ">&#xe912;</a>`;
 }
+
+// ヘッダーの動き。パソコンは少し下がると上に細いヘッダーが出る。スマホはメニューが右から出る
+let hdObs;
+function mountSite() {
+  hdObs?.disconnect();
+  const obs = root.querySelector('.lp-obs');
+  if (obs) {
+    hdObs = new IntersectionObserver(([e]) => document.documentElement.toggleAttribute('data-scrolled', !e.isIntersecting));
+    hdObs.observe(obs);
+  }
+}
+const spMenu = (open) => {
+  root.querySelector('.lp-sp')?.classList.toggle('is-open', open);
+  root.querySelector('[data-lp="menu"]')?.setAttribute('aria-expanded', String(open));
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lp]');
+  if (b?.dataset.lp === 'menu') spMenu(true);
+  if (b?.dataset.lp === 'close') spMenu(false);
+  if (b?.dataset.lp === 'search') {
+    const t = document.createElement('div');
+    t.className = 'lp-note';
+    t.setAttribute('role', 'status');
+    t.textContent = '見本では検索は使えません';
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2200);
+  }
+  if (e.target.closest('.lp-sp a')) spMenu(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') spMenu(false); });
 
 // ---------- 描く ----------
 function loadCss(link, href) {
@@ -224,6 +277,7 @@ async function render() {
   root.innerHTML = siteHeader() + `<main id="top" class="d${id}" data-pal="${S.pal?.[id] || 'a'}">${mod.render(H)}</main>` + siteFooter();
   if (again) window.scrollTo(0, y);
   mod.mount?.(root, H);
+  mountSite();
   reveal(again);
   if (again) requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('no-tr')));
   rendered = true;
@@ -346,6 +400,13 @@ const q = new URLSearchParams(location.search);
 if (q.has('still')) document.documentElement.classList.add('no-tr', 'still');
 if (['1', '2', '3'].includes(q.get('d'))) S.design = Number(q.get('d'));
 
+// 今のHPの写し（site/）から「採用情報」で戻ってきたとき、同じ見本を開けるよう覚えておく
+const remember = () => {
+  if (inFrame) return;
+  try { sessionStorage.setItem('lp-view', `${q.has('live') ? '?live' : ''}${location.hash.startsWith('#s=') ? location.hash : ''}`); } catch { /* 保存できない設定のとき */ }
+};
+remember();
+
 // 選ぶ画面の「大きく開く」から開いたページ（?live）は、選ぶ画面で変えた内容をそのまま追いかける
 if (!inFrame && q.has('live')) {
   S = loadSaved() || S;
@@ -356,6 +417,7 @@ if (!inFrame && q.has('live')) {
     const designChanged = next.design !== S.design;
     S = next;
     history.replaceState(null, '', `?live${shareHash(S)}`);
+    remember();
     render().then(() => { if (designChanged) window.scrollTo(0, 0); });
   });
 }
