@@ -11,7 +11,7 @@ export const COMPANY = {
 
 export const DESIGNS = [
   { id: 1, name: '雑誌のように読む', en: 'MAGAZINE', lead: '会社の広報誌のように、表紙、特集、インタビューの順に読ませます。腰を据えて読む人に向いています。', thumb: 'img/thumb-1.webp' },
-  { id: 2, name: '聞きにくいことに答える', en: 'Q&A', lead: '給料、休み、夜の工事。応募の前に聞きづらいことを、質問と答えで先に見せます。スマホでさっと読む人向け。', thumb: 'img/thumb-2.webp' },
+  { id: 2, name: '質問と答えで読む', en: 'Q&A', lead: '給料、休み、夜の工事。応募の前に気になることを、質問と答えで先に見せます。スマホでさっと読む人向け。', thumb: 'img/thumb-2.webp' },
   { id: 3, name: '2つの仕事を見比べる', en: '2 LANES', lead: '営業と施工を左右の車線に並べ、1日の流れや給料を見比べられます。今のサイトにいちばん近い色です。', thumb: 'img/thumb-3.webp' },
 ];
 
@@ -65,6 +65,10 @@ export const STEPS = [
       { t: 'text', label: 'いいなと思うサイト（あれば）', desc: '採用ページでも、ほかの業種のサイトでも大丈夫です', fields: [{ k: 'tRef1', ph: 'サイトの名前かURL', wide: true }, { k: 'tRef2', ph: 'サイトの名前かURL', wide: true }] },
       { t: 'note', k: 'noteTaste', label: 'こうはしたくない、ということ', sub: '例 派手すぎるのは困る、若者向けに寄せすぎない' },
     ],
+  },
+  {
+    id: 'words', title: '見出しと文章', sec: 'top',
+    lead: '見本の見出しや文章は、どれもサンプルです。サンプルを押して選ぶか、そのまま書き換えてください。',
   },
   {
     id: 'job', title: '募集する仕事', sec: 'job',
@@ -266,7 +270,7 @@ export const ALT = {
 
 // 状態の初期値を質問から作る
 export function defaults() {
-  const s = { design: 1, step: 0, on: {}, v: {}, pick: { dnone: '' }, note: {}, pal: { 1: 'a', 2: 'a', 3: 'a' } };
+  const s = { design: 1, step: 0, on: {}, v: {}, pick: { dnone: '' }, note: {}, t: {}, pal: { 1: 'a', 2: 'a', 3: 'a' } };
   for (const st of STEPS) {
     for (const q of st.qs || []) {
       if (q.t === 'toggle') s.on[q.id] = !!q.on;

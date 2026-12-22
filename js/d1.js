@@ -40,10 +40,10 @@ function cover(H, pages) {
   <div class="mg-cover__mast">
     <p class="mg-cover__issue"><span>採用特集号</span><span>第60期</span><span>2027 SPRING</span></p>
     <p class="mg-cover__title" aria-hidden="true">LINE</p>
-    <p class="mg-cover__sub">ライン企画工業ではたらく人の本</p>
+    <p class="mg-cover__sub">${H.T('d1.coverSub')}</p>
   </div>
   <div class="mg-cover__lines">
-    <h1 class="mg-cover__main" data-rv="150">白線を描く人を、<br>探しています。</h1>
+    <h1 class="mg-cover__main" data-rv="150">${H.T('d1.cover')}</h1>
     <ul>${lines.map(([i, t, pg], n) => `<li data-i="${i}" data-rv="${300 + n * 90}"><span>${t}</span><em>P.${pg?.no || '--'}</em></li>`).join('')}</ul>
   </div>
   <div class="mg-cover__code" aria-hidden="true"><i></i><span>${s.pick.faces === 'show' ? '表紙 施工スタッフの2人' : '表紙 新しい道路の白線'}</span></div>
@@ -55,7 +55,7 @@ function toc(H, pages) {
   <div class="mg-toc__head" data-rv>
     <p class="mg-k">CONTENTS</p>
     <h2>目次</h2>
-    <p>この号では、ライン企画工業ではたらくことを、給料や休みの数まで書きました。気になるページから読んでください。</p>
+    <p>${H.T('d1.toc')}</p>
   </div>
   <ol class="mg-toc__list">${pages.list.map((p, i) => `<li data-rv="${i * 70}"><a href="#mg-${p.id}"><span class="mg-toc__no">${p.no}</span><span class="mg-toc__t">${p.t}<small>${p.d}</small></span></a></li>`).join('')}</ol>
 </section>`;
@@ -84,20 +84,20 @@ function jobs(H, pages) {
   };
   const day = (key, title, rows) => `<div class="mg-day__col"><h4>${title}</h4><table><tbody>${rows.map(([t, a, d]) => `<tr><th>${t}</th><td><b>${a}</b>${d}</td></tr>`).join('')}</tbody></table></div>`;
   const days = on('days') ? `<div class="mg-day" data-i="days" data-rv>
-    <h3 class="mg-day__h">ある日の時間割<small>例として載せています。社員の方の実際の1日に差し替えます</small></h3>
+    <h3 class="mg-day__h">${H.T('d1.dayH')}<small>例として載せています。社員の方の実際の1日に差し替えます</small></h3>
     <div class="mg-day__cols">
-      ${H.jobOn.sales ? day('sales', '営業の1日', DAYS.sales) : ''}
-      ${H.jobOn.crew ? day('night', '施工の1日（夜の工事の日）', DAYS.night) : ''}
+      ${H.jobOn.sales ? day('sales', H.T('d1.daySales'), DAYS.sales) : ''}
+      ${H.jobOn.crew ? day('night', H.T('d1.dayNight'), DAYS.night) : ''}
     </div>
   </div>` : '';
   return `<section class="mg-sec mg-job" id="mg-job" data-sec="job">
   ${head(pages.job, 'FEATURE 01')}
   <div class="mg-job__open">
-    <h2 class="mg-vt" data-rv>線を引く前に、<br>段取りがある。</h2>
+    <h2 class="mg-vt" data-rv>${H.T('d1.job')}</h2>
     <figure class="mg-job__ph" data-rv="120">${img(P.work, 'loading="lazy"')}<figcaption>${H.alt(P.work)}。白線は、引く前の準備で仕上がりが決まります</figcaption></figure>
     <div class="mg-job__lede" data-rv="220">
-      <p class="mg-drop">道路に描かれた白線や、「止まれ」「大型車両」の文字。こうした標示を、関東一円の高速道路や幹線道路で、古い線を消して描き直してきたのがライン企画工業です。</p>
-      <p>仕事をくださるのはNEXCOや自治体、官公庁、警視庁や県警。1968年の創業から、役所から直接受ける元請けとして続いてきました。いま、この仕事を一緒にする人を${order.length > 1 ? '2つの仕事で' : ''}探しています。</p>
+      <p class="mg-drop">${H.T('d1.jobP1')}</p>
+      <p>${H.T('d1.jobP2', order.length > 1 ? 0 : 1)}</p>
     </div>
   </div>
   <div class="mg-job__pair${order.length === 1 ? ' is-one' : ''}">${order.map(card).join('')}</div>
@@ -128,8 +128,8 @@ function pay(H, pages) {
   return `<section class="mg-sec mg-pay" id="mg-pay" data-sec="pay">
   ${head(pages.pay, 'FEATURE 02')}
   <div class="mg-pay__top">
-    <h2 class="mg-h" data-rv>お金のことを、<br>ぜんぶ書きます。</h2>
-    <p class="mg-lede" data-rv="120">求人を見る人がいちばん知りたいのに、いちばん書かれていないのがお金のこと。この号では、月給の幅から手当まで、決まっていることを全部のせました。</p>
+    <h2 class="mg-h" data-rv>${H.T('d1.pay')}</h2>
+    <p class="mg-lede" data-rv="120">${H.T('d1.payLede')}</p>
   </div>
   ${jobsWithPay.length ? `<div class="mg-pay__ranges">${jobsWithPay.map((j, i) => `<div class="mg-range" data-i="${j === 'sales' ? 'paySales' : 'payCrew'}" data-rv="${i * 120}">
       <p class="mg-range__job">${J[j].name}</p>
@@ -169,13 +169,13 @@ function rest(H, pages) {
   ${head(pages.rest, 'FEATURE 03')}
   ${on('holiday') ? `<div class="mg-rest__big" data-i="holiday">
     <p class="mg-rest__num" data-rv>${f('holidayDays')}</p>
-    <div class="mg-rest__txt" data-rv="160"><p class="mg-k">DAYS OFF</p><h2 class="mg-h">1年365日のうち、<br>休みは${f('holidayDays')}日。</h2></div>
+    <div class="mg-rest__txt" data-rv="160"><p class="mg-k">DAYS OFF</p><h2 class="mg-h">${H.T('d1.rest')}</h2></div>
   </div>
   <div class="mg-dots" aria-hidden="true">${dots}</div>
-  <p class="mg-note">色のついた点が休みの日の数です（並び方はイメージ）</p>` : '<h2 class="mg-h">休みと、働き方</h2>'}
+  <p class="mg-note">色のついた点が休みの日の数です（並び方はイメージ）</p>` : `<h2 class="mg-h">${H.T('d1.restAlt')}</h2>`}
   <dl class="mg-facts">${facts.map(([i, k, v]) => `<div${i ? ` data-i="${i}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
   ${honest.length ? `<aside class="mg-memo" data-rv>
-    <p class="mg-memo__t">編集部メモ<span>入る前に知っておいてほしいこと</span></p>
+    <p class="mg-memo__t">編集部メモ<span>${H.T('d1.memo')}</span></p>
     ${honest.map((h) => `<div data-i="${h.id}"><b>${h.t}</b><p>${h.d}</p></div>`).join('')}
   </aside>` : ''}
 </section>`;
@@ -186,7 +186,7 @@ function perk(H, pages) {
   if (!pages.perk) return '';
   return `<section class="mg-sec mg-perk" id="mg-perk" data-sec="perk">
   ${head(pages.perk, 'FEATURE 04')}
-  <h2 class="mg-h" data-rv>会社が<br>用意していること</h2>
+  <h2 class="mg-h" data-rv>${H.T('d1.perk')}</h2>
   <ul class="mg-perk__list">${perks.map((p, i) => `<li data-i="${p.id}" data-rv="${(i % 3) * 90}"><span class="mg-perk__no">${pad(i + 1)}</span><b>${p.t}</b>${p.d ? `<span>${p.d}</span>` : ''}</li>`).join('')}</ul>
 </section>`;
 }
@@ -198,7 +198,7 @@ function people(H, pages) {
   return `<section class="mg-sec mg-people" id="mg-people" data-sec="people">
   ${head(pages.people, 'INTERVIEW')}
   ${lead ? `<div class="mg-iv" data-i="voices">
-    <h2 class="mg-h" data-rv>先輩3人に<br>聞きました。</h2>
+    <h2 class="mg-h" data-rv>${H.T('d1.people')}</h2>
     <blockquote class="mg-iv__lead" data-rv="120"><p>${lead.a}</p><footer><b>${lead.name}</b>${lead.role}　${lead.year}<span>Q. ${lead.q}</span></footer></blockquote>
     <div class="mg-iv__rest">${rest.map((v, i) => `<div data-rv="${i * 120}"><p class="mg-iv__q">Q. ${v.q}</p><p>${v.a}</p><p class="mg-iv__by"><b>${v.name}</b>${v.role}　${v.year}</p></div>`).join('')}</div>
     <p class="mg-note">社員の声は見本の文です。社員アンケートの答えに差し替えます</p>
@@ -218,8 +218,8 @@ function apply(H) {
   return `<section class="mg-sec mg-apply" id="mg-apply" data-sec="apply">
   <div class="mg-apply__l">
     <p class="mg-k">FROM THE EDITORS</p>
-    <h2 class="mg-h" data-rv>最後まで読んでくれて、<br>ありがとうございます。</h2>
-    <p>少しでも気になったら、電話を1本ください。決まった話し方はありません。「求人を見ました」で大丈夫です。</p>
+    <h2 class="mg-h" data-rv>${H.T('d1.apply')}</h2>
+    <p>${H.T('d1.applyP')}</p>
     ${facts.length ? `<ul class="mg-apply__facts">${facts.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
     ${telBlock(H, 'mg-tel')}
   </div>

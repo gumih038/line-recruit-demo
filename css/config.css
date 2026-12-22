@@ -241,3 +241,41 @@ mark { background: var(--blank); padding: 0 .25em; border-radius: 2px; }
   .cf-stage { padding: 0; }
   .cf-stage iframe { border-radius: 0; box-shadow: none; }
 }
+
+/* 見出しと文章（サンプルを選ぶか、書き換える） */
+.cf-words { background: #fff; border: 1px solid var(--rule); border-radius: 12px; margin-bottom: 10px; }
+.cf-words > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; font-size: 15px; }
+.cf-words > summary::-webkit-details-marker { display: none; }
+.cf-words > summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--mute); border-bottom: 2px solid var(--mute); transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .25s; }
+.cf-words[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.cf-words > summary span { margin-left: auto; font-size: 12px; color: var(--mute); display: flex; gap: 8px; align-items: center; }
+.cf-words > summary em { font-style: normal; font-weight: 700; color: #8a3d0c; background: #fde7d6; border-radius: 4px; padding: 1px 6px; }
+.cf-words__in { padding: 0 14px 14px; display: grid; gap: 12px; }
+.cf-tfield { border-left: 3px solid var(--rule); padding: 2px 0 2px 12px; transition: border-color .25s; }
+.cf-tfield.is-own { border-left-color: #e8843a; }
+.cf-tfield__label { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--ink); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.cf-tfield__label span { font-size: 11px; font-weight: 700; color: var(--mute); background: #eef2f4; border-radius: 3px; padding: 0 5px; }
+.cf-tchips { display: grid; gap: 6px; margin-bottom: 8px; }
+.cf-tchips button { text-align: left; border: 1.5px solid #cfd9de; background: #fff; border-radius: 8px; padding: 8px 12px; font-size: 13.5px; line-height: 1.55; font-weight: 700; color: var(--ink); transition: border-color .2s, background .2s; }
+.cf-tchips button:hover { border-color: var(--teal); }
+.cf-tchips button[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-l); box-shadow: inset 3px 0 0 var(--teal); }
+.cf-tfield textarea { width: 100%; box-sizing: border-box; resize: vertical; border: 1.5px solid #b9c6cc; border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.7; background: #fff; }
+.cf-tfield textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
+.cf-tfield__tip { margin: 4px 0 0; font-size: 12px; color: var(--mute); }
+.cf-tfield__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--mute); }
+.cf-tfield__foot button { border: 0; background: none; color: var(--mute); text-decoration: underline; font-size: 12px; padding: 4px 0; white-space: nowrap; }
+.cf-tfield:not(.is-own) .cf-tfield__foot button { visibility: hidden; }
+.cf-sum .is-edit { background: #fde7d6; color: #8a3d0c; }
+
+/* 見本の文字を押したときの書き換え欄 */
+.cf-tedit { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; max-height: 78%; overflow: auto; background: #fff; border-top: 3px solid #e8843a; border-radius: 14px 14px 0 0; box-shadow: 0 -14px 40px rgba(15, 36, 56, .22); padding: 14px 16px 18px; animation: tedit-in .32s cubic-bezier(.2, .8, .2, 1); }
+@keyframes tedit-in { from { transform: translateY(24px); opacity: 0; } }
+.cf-tedit__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cf-tedit__head p { margin: 0; font-weight: 700; font-size: 15px; }
+.cf-tedit__head button { border: 1.5px solid #b9c6cc; background: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 13px; }
+.cf-tedit .cf-tfield { border-left: 0; padding: 0; }
+.cf-tedit__all { margin-top: 12px; border: 0; background: none; color: var(--teal); font-weight: 700; font-size: 13px; text-decoration: underline; padding: 0; }
+.cf-hint { margin: 0 0 0 auto; font-size: 12px; color: var(--mute); white-space: nowrap; }
+.cf-hint::before { content: "✎ "; color: #e8843a; }
+@media (max-width: 1200px) { .cf-hint { display: none; } }
+@media (min-width: 1201px) { .cf-hint + .cf-preview__open { margin-left: 0; } }

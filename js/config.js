@@ -2,6 +2,8 @@
 import { STEPS, DESIGNS, SRC, PALETTES, blanks, visibleSteps } from './schema.js';
 import { load, save, reset, esc, shareHash } from './state.js';
 import { canSend, sendResult } from './send.js';
+import { TEXTS } from './texts.js';
+import { wordsStep, editBox, bindWords, nextT, wordsSummary } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('panel');
@@ -37,6 +39,7 @@ function point(k) {
 }
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
+  if (e.data?.type === 'editText' && TEXTS[e.data.key]) openEdit(e.data.key);
   if (e.data?.type === 'ready') {
     ready = true;
     post({ type: 'state', state: S });
@@ -113,6 +116,7 @@ function intro() {
   return `<p class="cf-lead">右に出ているのが、採用ページの見本です。左の質問に答えると、右の見本がその場で変わります。</p>
   <ol class="cf-how">
     <li><b>デザインを3つから選ぶ</b><span>作りの違う3案です。あとから何度でも変えられます</span></li>
+    <li><b>見出しや文章は、サンプルから選ぶか書き換える</b><span>右の見本の文字を押しても書き換えられます</span></li>
     <li><b>載せる・載せないを選び、空いている数字を埋める</b><span><mark>黄色</mark>のところが、まだ埋まっていない欄です</span></li>
     ${canSend() ? '<li><b>最後に、ボタンで送る</b><span>選んだ内容が、制作の担当者にそのまま届きます</span></li>' : '<li><b>最後に、選んだ内容をコピーして送る</b><span>メールかLINEに貼り付けるだけです</span></li>'}
   </ol>
@@ -164,6 +168,8 @@ function summary() {
     ? [{ s: 'pick', t: '3つの中にない（好みは「デザインの好み」に）' }, { s: 'pick', t: `見本で見ていたのは ${d.id} ${d.name}　配色 ${pal.name}` }]
     : [{ s: 'pick', t: `${d.id} ${d.name}` }, { s: 'pick', t: `配色 ${pal.name}` }];
   const out = [{ title: 'デザイン', lines: head }];
+  const words = wordsSummary(S);
+  out.push({ title: '見出しと文章', lines: words.length ? words : [{ s: 'pick', t: 'サンプルのまま' }] });
   for (const st of visibleSteps(S)) {
     if (!st.qs) continue;
     const lines = [];
@@ -192,7 +198,7 @@ function summary() {
 }
 
 function summaryText() {
-  const mark = { on: '○ 載せる', off: '× 載せない', pick: '・', note: '［ひとこと］' };
+  const mark = { on: '○ 載せる', off: '× 載せない', pick: '・', note: '［ひとこと］', edit: '［書き換え］' };
   const now = new Date();
   const head = `ライン企画工業 採用ページの見本 選んだ内容（${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日）`;
   return [head, ...summary().map((sec) => `\n【${sec.title}】\n${sec.lines.map((l) => `${mark[l.s]} ${l.t}`).join('\n')}`), `\n見本のリンク\n${shareUrl()}`].join('\n');
@@ -204,7 +210,7 @@ function shareUrl() {
 
 function done() {
   const left = blanks(S);
-  const icon = { on: '<i class="is-on">載せる</i>', off: '<i class="is-off">載せない</i>', pick: '<i class="is-pick">選んだ</i>', note: '<i class="is-note">ひとこと</i>' };
+  const icon = { on: '<i class="is-on">載せる</i>', off: '<i class="is-off">載せない</i>', pick: '<i class="is-pick">選んだ</i>', note: '<i class="is-note">ひとこと</i>', edit: '<i class="is-edit">書いた</i>' };
   return `${left.length ? `<div class="cf-left"><p><b>まだ空いているところが ${left.length} か所あります</b>分からないところは空けたまま送っても大丈夫です</p><ul>${dedupe(left).map((b) => `<li><button type="button" data-go="${stepIndex(b.step)}">${ui()[stepIndex(b.step)].title}　${b.label}</button></li>`).join('')}</ul></div>` : '<div class="cf-left is-ok"><p><b>空いているところはありません</b></p></div>'}
   ${sendBox()}
   <div class="cf-sum">${summary().map((sec) => `<section><h2>${sec.title}</h2><ul>${sec.lines.map((l) => `<li class="${l.blank ? 'is-blank' : ''}">${icon[l.s]}<span>${esc(l.t)}</span></li>`).join('')}</ul></section>`).join('')}</div>
@@ -274,6 +280,7 @@ function draw(keep = false) {
   if (cur.id === 'intro') html += intro();
   else if (cur.id === 'design') html += `<p class="cf-lead">${cur.lead}</p>${designs()}`;
   else if (cur.id === 'done') html += `<p class="cf-lead">${cur.lead}</p>${done()}`;
+  else if (cur.id === 'words') html += `<p class="cf-lead">${cur.lead}</p>${wordsStep(S)}`;
   else html += `<p class="cf-lead">${cur.lead}</p>${cur.qs.map(question).join('')}`;
   panel.innerHTML = html;
   panel.scrollTop = keep ? y : 0;
@@ -316,7 +323,40 @@ $('pals').addEventListener('click', (e) => {
   if (b) setPal(b.dataset.pal);
 });
 
+// ---------- 見出しと文章の書き換え ----------
+const tedit = $('tedit');
+const wordsApi = {
+  get: () => S,
+  setText: (key, val) => { S.t = nextT(S, key, val); changed(); },
+  point: (key) => point(key),
+};
+bindWords(panel, wordsApi);
+bindWords(tedit, wordsApi);
+
+// 見本の文字を押したとき。今のステップのまま、下から書き換え欄を出す
+function openEdit(key) {
+  tedit.innerHTML = editBox(S, key);
+  tedit.hidden = false;
+  tedit.dataset.key = key;
+  document.body.classList.remove('is-peek');
+  const ta = tedit.querySelector('textarea');
+  ta?.focus({ preventScroll: true });
+  ta?.setSelectionRange(ta.value.length, ta.value.length);
+  point(key);
+}
+function closeEdit() {
+  tedit.hidden = true;
+  tedit.innerHTML = '';
+  delete tedit.dataset.key;
+}
+tedit.addEventListener('click', (e) => {
+  if (e.target.closest('[data-tclose]')) closeEdit();
+  if (e.target.closest('[data-tall]')) { closeEdit(); go(stepIndex('words')); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tedit.hidden) closeEdit(); });
+
 function go(n) {
+  closeEdit();
   S.step = Math.max(0, Math.min(ui().length - 1, n));
   save(S);
   draw();

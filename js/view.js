@@ -1,6 +1,7 @@
 // 見本のページ本体。選ぶ画面の右側（iframe）でも、単独でも開ける
 import { COMPANY, JOBS, PHOTOS, ALT, DAYS, VOICES, INSTA } from './schema.js';
 import { load, loadSaved, clean, esc, shareHash, KEY } from './state.js';
+import { textOf, TEXTS } from './texts.js';
 
 const root = document.getElementById('root');
 const inFrame = window.self !== window.top;
@@ -17,6 +18,21 @@ function helpers(s) {
   const f = (k, ph = '○○') => (raw(k)
     ? `<span class="vk" data-k="${k}">${esc(raw(k))}</span>`
     : `<mark class="vb" data-k="${k}">${ph}</mark>`);
+  // 見出しと文章。書いた文がなければサンプル。押すと選ぶ画面で書き換えられるよう data-t を付ける
+  const tokens = (html) => html.replace(/\{年間休日\}/g, f('holidayDays')).replace(/\{夜の回数\}/g, f('nightTimes', '○'));
+  const TL = (key, def = 0) => textOf(s, key, def).split('\n').map((l) => tokens(esc(l)));
+  // いちばん長い行の文字数（半角は半分ほど）。いちばん大きい見出しは、これが1行に収まる大きさまで縮める
+  const len = (key, def = 0) => Math.max(1, ...textOf(s, key, def).split('\n').map((l) => [...l].reduce((n, c) => n + (c.charCodeAt(0) > 0xff ? 1 : 0.56), 0)));
+  const T = (key, def = 0) => (TEXTS[key]?.group === 'main'
+    ? `<span class="tx tx--fit" data-t="${key}" style="--len:${len(key, def).toFixed(2)}">${TL(key, def).join('<br>')}</span>`
+    : `<span class="tx" data-t="${key}">${TL(key, def).join('<br>')}</span>`);
+  const jobsT = Object.fromEntries(Object.entries(JOBS).map(([j, J]) => [j, {
+    ...J,
+    what: T(`job.${j}.what`),
+    steps: J.steps.map((_, i) => [T(`job.${j}.s${i + 1}`), T(`job.${j}.s${i + 1}d`)]),
+    fit: J.fit.map((_, i) => T(`job.${j}.fit${i + 1}`)),
+  }]));
+  const daysT = Object.fromEntries(Object.entries(DAYS).map(([k, rows]) => [k, rows.map((_, i) => [T(`day.${k}.${i + 1}t`), T(`day.${k}.${i + 1}`), T(`day.${k}.${i + 1}d`)])]));
   const P = PHOTOS[s.pick.faces] || PHOTOS.show;
   const img = (name, attrs = '') => (name
     ? `<img src="img/${name}.webp" alt="${esc(ALT[name] || '')}" decoding="async" ${attrs}>`
@@ -71,12 +87,15 @@ function helpers(s) {
   const n = (k) => { const x = parseFloat(raw(k).replace(/[^\d.]/g, '')); return Number.isFinite(x) ? x : null; };
 
   const honest = [];
-  if (on('nightWork')) honest.push({ id: 'nightWork', t: '夜の工事があります', d: `交通の少ない夜に道路を止めて工事をする日が、月${f('nightTimes', '○')}回ほどあります。16:00に集まり、翌4:00ごろ解散です。${on('nightPay') ? `1回ごとに${f('nightYen')}円の手当がつきます。` : ''}` });
-  if (on('season')) honest.push({ id: 'season', t: '夏は暑く、冬は寒い', d: '外の仕事です。夏の装備や休憩の取り方は、入社の前にお見せします。' });
-  if (on('busy')) honest.push({ id: 'busy', t: '1月から3月は忙しい', d: '役所の工事は年度末に集まります。その分、ほかの時期に休みを取ります。' });
+  if (on('nightWork')) honest.push({ id: 'nightWork', t: T('hard.night'), d: `${T('hard.nightD')}${on('nightPay') ? `1回ごとに${f('nightYen')}円の手当がつきます。` : ''}` });
+  if (on('season')) honest.push({ id: 'season', t: T('hard.season'), d: T('hard.seasonD') });
+  if (on('busy')) honest.push({ id: 'busy', t: T('hard.busy'), d: T('hard.busyD') });
 
   const insta = on('insta') ? INSTA.filter(([, , faces]) => s.pick.faces === 'show' || !faces).map(([name, cap]) => ({ name, cap })) : [];
-  const voices = on('voices') ? VOICES : [];
+  const voices = on('voices') ? VOICES.map((v, i) => {
+    const k = `voice.${i + 1}`;
+    return { sales: v.role.startsWith('営業'), q: T(`${k}.q`), a: T(`${k}.a`), name: T(`${k}.name`), role: T(`${k}.role`), year: T(`${k}.year`) };
+  }) : [];
   const team = [];
   if (on('staff')) team.push({ k: 'staffN', label: '社員', v: f('staffN'), unit: '名' });
   if (on('age')) {
@@ -85,7 +104,7 @@ function helpers(s) {
     team.push({ k: 'age30', label: '30代', v: f('age30', '○'), unit: '名' });
   }
 
-  return { s, on, raw, f, n, P, img, alt: (name) => ALT[name] || '', order, jobOn, pay, quota, expSales, allow, perks, awards, holidayBits, honest, insta, voices, team, DAYS, JOBS, COMPANY, esc };
+  return { s, on, raw, f, n, P, img, alt: (name) => ALT[name] || '', order, jobOn, pay, quota, expSales, allow, perks, awards, holidayBits, honest, insta, voices, team, DAYS: daysT, JOBS: jobsT, COMPANY, esc, T, TL, len };
 }
 
 // 募集要項。中身は3案で同じで、見た目だけ各デザインのCSSで変える
@@ -258,7 +277,7 @@ function reveal(instant) {
 
 function focusOn(sec, k) {
   const kk = CSS.escape(k);
-  const target = (k && (root.querySelector(`[data-k="${kk}"]`) || root.querySelector(`[data-i="${kk}"]`))) || root.querySelector(`[data-sec="${CSS.escape(sec)}"]`);
+  const target = (k && (root.querySelector(`[data-k="${kk}"]`) || root.querySelector(`[data-i="${kk}"]`) || root.querySelector(`[data-t="${kk}"]`))) || root.querySelector(`[data-sec="${CSS.escape(sec)}"]`);
   if (!target) return;
   const block = target.closest('[data-i]') || target;
   const top = block.getBoundingClientRect().top + window.scrollY - (k ? window.innerHeight * 0.28 : 56);
@@ -290,6 +309,15 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const msg = form.querySelector('[role="status"]');
   if (msg) msg.hidden = false;
+});
+
+// 選ぶ画面の中では、見出しや文章を押すと、選ぶ画面でその文を書き換えられる
+document.addEventListener('click', (e) => {
+  if (!inFrame) return;
+  const t = e.target.closest('[data-t]');
+  if (!t || e.target.closest('[data-k]')) return;
+  e.preventDefault();
+  window.parent.postMessage({ type: 'editText', key: t.dataset.t }, location.origin);
 });
 
 // ページ内リンクは # を書き換えずに動かす（共有リンクの #s= を消さないため）

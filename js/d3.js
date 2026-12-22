@@ -15,10 +15,10 @@ export function render(H) {
   ${hero(H)}
   ${two ? switcher(H) : ''}
   <div id="ln-compare">
-    ${row(H, km, 'job', 'どんな仕事？', jobCol)}
-    ${H.on('days') ? row(H, km, 'job', '1日の流れ', dayCol, 'days', '例として載せています。社員の方の実際の1日に差し替えます') : ''}
-    ${H.pay.sales || H.pay.crew || H.on('annual') ? row(H, km, 'pay', '給料', payCol) : ''}
-    ${row(H, km, 'job', '向いている人', fitCol)}
+    ${row(H, km, 'job', H.T('d3.rowJob'), jobCol)}
+    ${H.on('days') ? row(H, km, 'job', H.T('d3.rowDay'), dayCol, 'days', '例として載せています。社員の方の実際の1日に差し替えます') : ''}
+    ${H.pay.sales || H.pay.crew || H.on('annual') ? row(H, km, 'pay', H.T('d3.rowPay'), payCol) : ''}
+    ${row(H, km, 'job', H.T('d3.rowFit'), fitCol)}
   </div>
   ${merge(H)}
   ${rest(H, km)}
@@ -62,17 +62,17 @@ function hero(H) {
       <div class="ln-hero__cap" data-rv="${420 + i * 160}">
         <p class="ln-tag">LANE ${i + 1}${j === 'sales' && on('salesFirst') ? '<b data-i="salesFirst">いちばん来てほしい</b>' : ''}</p>
         <h2>${J[j].name}</h2>
-        <p>${j === 'sales' ? '工事を受けて、段取りを組む' : '道路に、線と文字を描く'}</p>
+        <p>${H.T(j === 'sales' ? 'd3.sales' : 'd3.crew')}</p>
         ${order.length > 1 ? `<a href="#ln-compare" data-pick="${j}">この仕事だけ見る</a>` : ''}
       </div>
     </div>`).join('');
   return `<section class="ln-hero${order.length < 2 ? ' is-one' : ''}" data-sec="top">
   <div class="ln-hero__top">
     <p class="ln-hero__k" data-rv>RECRUIT</p>
-    <h1 data-rv="80">${order.length > 1 ? '2つの仕事で、<br>仲間を探しています。' : '一緒に働く仲間を、<br>探しています。'}</h1>
-    <p class="ln-hero__lead" data-rv="200">${order.length > 1 ? '同じ道路の工事でも、営業と施工では1日の過ごし方も給料の出方も違います。左右に並べたので、見比べてから選んでください。' : '仕事の中身、1日の流れ、給料を、順に見てください。'}</p>
+    <h1 data-rv="80">${H.T('d3.hero', order.length > 1 ? 0 : 1)}</h1>
+    <p class="ln-hero__lead" data-rv="200">${H.T('d3.lead', order.length > 1 ? 0 : 1)}</p>
   </div>
-  <div class="ln-hero__lanes">${lanes}${order.length > 1 ? '<span class="ln-hero__sign" aria-hidden="true">どっちに<br>進む？</span>' : ''}</div>
+  <div class="ln-hero__lanes">${lanes}${order.length > 1 ? `<span class="ln-hero__sign">${H.T('d3.sign')}</span>` : ''}</div>
 </section>`;
 }
 
@@ -113,7 +113,7 @@ function jobCol(H, j) {
 
 function dayCol(H, j) {
   const rows = j === 'sales' ? H.DAYS.sales : H.DAYS.night;
-  return `${laneHead(H, j)}<p class="ln-day__t">${j === 'sales' ? 'ふだんの1日' : '夜の工事の日'}</p>
+  return `${laneHead(H, j)}<p class="ln-day__t">${H.T(j === 'sales' ? 'd3.daySales' : 'd3.dayNight')}</p>
   <ol class="ln-day">${rows.map(([t, a, d]) => `<li><time>${t}</time><div><b>${a}</b><span>${d}</span></div></li>`).join('')}</ol>`;
 }
 
@@ -143,7 +143,7 @@ function merge(H) {
   ${order.length > 1 ? `<svg class="ln-merge__svg" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0 C100 70 200 80 200 160" /><path d="M300 0 C300 70 200 80 200 160" /></svg>` : ''}
   <div class="ln-merge__in">
     <p class="ln-k">MERGE</p>
-    <h2 data-rv>ここから先は、<br>どちらの仕事も同じです。</h2>
+    <h2 data-rv>${H.T('d3.merge')}</h2>
     ${common.length ? `<dl class="ln-common">${common.map(([i, k, v]) => `<div data-i="${i}"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
   </div>
 </section>`;
@@ -161,7 +161,7 @@ function rest(H, km) {
   if (on('paidHour')) facts.push(['paidHour', '有給', '1時間ずつ取れます。特別休暇もあります']);
   if (on('care')) facts.push(['care', '育児・介護', '出産育児休暇、介護休暇、慶弔休暇']);
   return `<section class="ln-sec ln-rest" data-sec="rest">
-  <header class="ln-row__h"><span class="ln-km"><small>KM</small>${km()}</span><h2>休みと働き方</h2></header>
+  <header class="ln-row__h"><span class="ln-km"><small>KM</small>${km()}</span><h2>${H.T('d3.rest')}</h2></header>
   <div class="ln-big">${big.map(([i, l, v, u], n) => `<div data-i="${i}" data-rv="${n * 110}"><p>${l}</p><b>${v}</b><small>${u}</small></div>`).join('')}</div>
   <dl class="ln-facts">${facts.map(([i, k, v]) => `<div${i ? ` data-i="${i}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
   ${on('holiday') ? '<p class="ln-note">従業員30〜99人の会社の年間休日は、平均111.2日です（厚生労働省「令和7年就労条件総合調査」）</p>' : ''}
@@ -172,7 +172,7 @@ function perk(H, km) {
   const { perks } = H;
   if (!perks.length) return '';
   return `<section class="ln-sec ln-perk" data-sec="perk">
-  <header class="ln-row__h"><span class="ln-km"><small>KM</small>${km()}</span><h2>福利厚生</h2></header>
+  <header class="ln-row__h"><span class="ln-km"><small>KM</small>${km()}</span><h2>${H.T('d3.perk')}</h2></header>
   <ul class="ln-signs">${perks.map((p, i) => `<li data-i="${p.id}" data-rv="${(i % 5) * 60}"><span class="ln-signs__plate">${icon(p.icon)}</span><b>${p.t}</b>${p.d ? `<span>${p.d}</span>` : ''}</li>`).join('')}</ul>
 </section>`;
 }
@@ -181,7 +181,7 @@ function hard(H, km) {
   const { honest } = H;
   if (!honest.length) return '';
   return `<section class="ln-sec ln-hard" data-sec="rest">
-  <header class="ln-row__h"><span class="ln-km"><small>KM</small>${km()}</span><h2>入る前に、知っておいてほしいこと</h2></header>
+  <header class="ln-row__h"><span class="ln-km"><small>KM</small>${km()}</span><h2>${H.T('d3.hard')}</h2></header>
   <ul>${honest.map((h, i) => `<li data-i="${h.id}" data-rv="${i * 100}"><span class="ln-diamond" aria-hidden="true"><i></i></span><div><b>${h.t}</b><p>${h.d}</p></div></li>`).join('')}</ul>
 </section>`;
 }
@@ -190,7 +190,7 @@ function people(H, km) {
   const { team, voices, insta, img, P, awards, on } = H;
   if (!team.length && !voices.length && !insta.length && !awards.length && !on('since')) return '';
   return `<section class="ln-sec ln-people" data-sec="people">
-  <header class="ln-row__h"><span class="ln-km"><small>KM</small>${km()}</span><h2>はたらく人と、会社のこと</h2></header>
+  <header class="ln-row__h"><span class="ln-km"><small>KM</small>${km()}</span><h2>${H.T('d3.people')}</h2></header>
   <div class="ln-people__top">
     <figure class="ln-people__ph" data-rv>${img(P.team, 'loading="lazy"')}</figure>
     <div>
@@ -198,7 +198,7 @@ function people(H, km) {
       ${on('since') ? `<p class="ln-since" data-i="since">1968年創業。路面標示施工技能士（溶融）の資格をもつ社員が32名います。</p>` : ''}
     </div>
   </div>
-  ${voices.length ? `<div class="ln-voices" data-i="voices">${voices.map((v, i) => `<figure class="ln-voice ln-voice--${v.role.startsWith('営業') ? 'sales' : 'crew'}" data-rv="${i * 120}"><p class="ln-voice__q">${v.q}</p><blockquote>${v.a}</blockquote><figcaption><b>${v.name}</b>${v.role}　${v.year}</figcaption></figure>`).join('')}</div><p class="ln-note">社員の声は見本の文です。社員アンケートの答えに差し替えます</p>` : ''}
+  ${voices.length ? `<div class="ln-voices" data-i="voices">${voices.map((v, i) => `<figure class="ln-voice ln-voice--${v.sales ? 'sales' : 'crew'}" data-rv="${i * 120}"><p class="ln-voice__q">${v.q}</p><blockquote>${v.a}</blockquote><figcaption><b>${v.name}</b>${v.role}　${v.year}</figcaption></figure>`).join('')}</div><p class="ln-note">社員の声は見本の文です。社員アンケートの答えに差し替えます</p>` : ''}
   ${insta.length ? `<ul class="ln-insta" data-i="insta">${insta.map((x) => `<li><figure>${img(x.name, 'loading="lazy"')}<figcaption>${x.cap}</figcaption></figure></li>`).join('')}</ul>` : ''}
   ${awards.length ? `<ol class="ln-awards">${awards.map((a) => `<li data-i="${a.id}"><time>${a.when || '―'}</time><div><b>${a.t}</b><span>${a.d}</span></div></li>`).join('')}</ol>` : ''}
 </section>`;
@@ -209,7 +209,7 @@ function apply(H, km) {
   return `<section class="ln-apply" data-sec="apply">
   <div class="ln-apply__l">
     <p class="ln-k">ENTRY</p>
-    <h2 data-rv>まずは、話を<br>聞きに来ませんか。</h2>
+    <h2 data-rv>${H.T('d3.apply')}</h2>
     ${facts.length ? `<ul>${facts.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
     ${telBlock(H, 'ln-tel')}
   </div>

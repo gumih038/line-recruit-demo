@@ -59,3 +59,12 @@ button, input { font: inherit; }
 
 .has-band .ln-switch { top: 31px; }
 .has-band .qa-idx { top: 31px; }
+
+/* 選ぶ画面の中では、書き換えられる文に触れると点線で囲む */
+.in-frame .tx { cursor: text; border-radius: 2px; transition: outline-color .2s, background-color .2s; outline: 2px dashed transparent; outline-offset: 2px; }
+.in-frame .tx:hover { outline-color: #f0a21b; background-color: color-mix(in srgb, #f5c400 14%, transparent); }
+.in-frame .tx.flash { animation: flash 1.6s var(--ease); }
+
+/* いちばん大きい見出しは、書き換えても行がはみ出さないよう、いちばん長い行が収まる大きさまで縮める */
+.mg-cover__main, .ln-hero h1, .qa-hero h1 { container-type: inline-size; }
+.tx--fit, .qa-hero h1[style] > span { font-size: min(1em, calc(100cqi / var(--len))); }

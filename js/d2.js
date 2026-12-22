@@ -1,4 +1,4 @@
-// デザイン2 聞きにくいことに答える。最初に質問を並べ、1問ずつ答えていく
+// デザイン2 質問と答えで読む。最初に質問を並べ、1問ずつ答えていく
 import { reqTable, applyForm, applyFacts, telBlock } from './view.js';
 import { icon } from './icons.js';
 
@@ -69,8 +69,8 @@ function hero(H, qs) {
   ${plan()}
   <div class="qa-hero__txt">
     <p class="qa-hero__k" data-rv>ライン企画工業 採用情報</p>
-    <h1><span data-rv="80">聞きにくいこと、</span><span data-rv="200">先に答えます。</span></h1>
-    <p class="qa-hero__lead" data-rv="320">給料はいくらか。休みはちゃんとあるか。夜の仕事はあるのか。応募の前に気になることを、質問と答えにまとめました。</p>
+    <h1 class="tx" data-t="d2.catch" style="--len:${(H.len('d2.catch') + 0.6).toFixed(2)}">${H.TL('d2.catch').map((l, i) => `<span data-rv="${80 + i * 120}">${l}</span>`).join('')}</h1>
+    <p class="qa-hero__lead" data-rv="320">${H.T('d2.lead')}</p>
   </div>
   ${pic}
   <ol class="qa-hero__qs">${qs.map((q, i) => `<li data-rv="${420 + i * 50}"><a href="#qa-${q.id}"><span>Q${i + 1}</span>${q.short}</a></li>`).join('')}</ol>
@@ -91,7 +91,7 @@ function questions(H) {
   const list = [];
   if (order.length) {
     list.push({
-      id: 'job', sec: 'job', short: 'どんな仕事？', q: 'どんな仕事を、<br>するんですか？',
+      id: 'job', sec: 'job', short: 'どんな仕事？', q: H.T('d2.q.job'),
       a: order.length > 1 ? '道路の白線を描く「施工」と、工事を受けて段取りを組む「営業」の2つです。' : `${H.JOBS[order[0]].name}の仕事です。`,
       body: jobBody(H),
     });
@@ -99,53 +99,53 @@ function questions(H) {
   const payJobs = order.filter((j) => pay[j]);
   if (payJobs.length || on('annual') || on('bonus')) {
     list.push({
-      id: 'pay', sec: 'pay', short: '給料はいくら？', q: '給料は、<br>いくらですか？', dark: true,
+      id: 'pay', sec: 'pay', short: '給料はいくら？', q: H.T('d2.q.pay'), dark: true,
       a: payJobs.length ? payJobs.map((j) => `${H.JOBS[j].name}は${pay[j]}`).join('。') + 'です。' : '面接で、くわしくお話しします。',
       body: payBody(H),
     });
   }
   if (on('holiday') || on('hours')) {
     list.push({
-      id: 'rest', sec: 'rest', short: '休みはある？', q: '休みは、<br>ちゃんとありますか？', i: 'holiday',
+      id: 'rest', sec: 'rest', short: '休みはある？', q: H.T('d2.q.rest'), i: 'holiday',
       a: on('holiday') ? `あります。1年で${f('holidayDays')}日です。` : '週休2日と祝日、夏と年末年始に休みがあります。',
       body: restBody(H),
     });
   }
   if (on('nightWork')) {
     list.push({
-      id: 'night', sec: 'rest', short: '夜の仕事は？', q: '夜の仕事も、<br>ありますか？', dark: true, i: 'nightWork',
+      id: 'night', sec: 'rest', short: '夜の仕事は？', q: H.T('d2.q.night'), dark: true, i: 'nightWork',
       a: `あります。月${f('nightTimes', '○')}回ほどです。`,
       body: nightBody(H),
     });
   }
   if (H.jobOn.crew || H.expSales) {
     list.push({
-      id: 'exp', sec: 'job', short: '未経験でも？', q: '経験がなくても、<br>できますか？',
+      id: 'exp', sec: 'job', short: '未経験でも？', q: H.T('d2.q.exp'),
       a: H.jobOn.crew ? 'できます。施工スタッフは、未経験から始めた人が多い仕事です。' : H.expSales,
       body: expBody(H),
     });
   }
   if (perks.length) {
     list.push({
-      id: 'perk', sec: 'perk', short: '福利厚生は？', q: 'ほかに、会社が<br>してくれることは？', dark: true,
+      id: 'perk', sec: 'perk', short: '福利厚生は？', q: H.T('d2.q.perk'), dark: true,
       a: `${perks.length}つあります。`, body: perkBody(H),
     });
   }
   if (voices.length || team.length || insta.length) {
     list.push({
-      id: 'people', sec: 'people', short: 'どんな人がいる？', q: 'どんな人が、<br>働いていますか？',
+      id: 'people', sec: 'people', short: 'どんな人がいる？', q: H.T('d2.q.people'),
       a: team.length && on('staff') ? `社員は${f('staffN')}名です。${on('age') ? `平均年齢は${f('ageAvg')}歳。` : ''}` : '職人と、段取りを組む営業。いろいろな年齢の人がいます。',
       body: peopleBody(H),
     });
   }
   if (honest.length) {
     list.push({
-      id: 'hard', sec: 'rest', short: '大変なことは？', q: '正直、<br>大変なことは？', dark: true,
+      id: 'hard', sec: 'rest', short: '大変なことは？', q: H.T('d2.q.hard'), dark: true,
       a: '先に書いておきます。', body: hardBody(H),
     });
   }
   list.push({
-    id: 'apply', sec: 'apply', short: '応募のしかた', q: '応募は、<br>どうすればいいですか？',
+    id: 'apply', sec: 'apply', short: '応募のしかた', q: H.T('d2.q.apply'),
     a: on('tel') ? '電話を1本ください。「求人を見ました」で大丈夫です。' : 'フォームから送ってください。3つ書くだけです。',
     body: applyBody(H),
   });
@@ -166,7 +166,7 @@ function jobBody(H) {
   </div>`;
   const dayList = (title, rows) => `<div><h4>${title}</h4><ol>${rows.map(([t, a]) => `<li><time>${t}</time>${a}</li>`).join('')}</ol></div>`;
   return `<div class="qa-jobs${order.length === 1 ? ' is-one' : ''}">${order.map(tile).join('')}</div>
-  ${on('days') ? `<div class="qa-days" data-i="days"><p class="qa-sub">ある1日の例<small>社員の方の実際の1日に差し替えます</small></p><div class="qa-days__in">${H.jobOn.sales ? dayList('営業', DAYS.sales) : ''}${H.jobOn.crew ? dayList('施工（夜の工事の日）', DAYS.night) : ''}</div></div>` : ''}`;
+  ${on('days') ? `<div class="qa-days" data-i="days"><p class="qa-sub">${H.T('d2.days')}<small>社員の方の実際の1日に差し替えます</small></p><div class="qa-days__in">${H.jobOn.sales ? dayList('営業', DAYS.sales) : ''}${H.jobOn.crew ? dayList('施工（夜の工事の日）', DAYS.night) : ''}</div></div>` : ''}`;
 }
 
 function meter(H, j) {

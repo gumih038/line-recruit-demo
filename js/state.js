@@ -1,5 +1,6 @@
 // 選んだ内容の保存と読み込み。ブラウザの中（localStorage）と、共有用リンクの # のうしろに入れる
 import { defaults, STEPS, PALETTES } from './schema.js';
+import { TEXTS } from './texts.js';
 
 // 選択肢の質問ごとに、受け取ってよい値
 const OPTS = Object.fromEntries(STEPS.flatMap((st) => (st.qs || []).filter((q) => q.t === 'choice').map((q) => [q.id, new Set(['', ...q.opts.map(([v]) => v)])])));
@@ -15,7 +16,7 @@ export function esc(s) {
 export function clean(raw) {
   const base = defaults();
   if (!raw || typeof raw !== 'object') return base;
-  const out = { ...base, on: { ...base.on }, v: { ...base.v }, pick: { ...base.pick }, note: {} };
+  const out = { ...base, on: { ...base.on }, v: { ...base.v }, pick: { ...base.pick }, note: {}, t: {} };
   if ([1, 2, 3].includes(raw.design)) out.design = raw.design;
   if (Number.isInteger(raw.step) && raw.step >= 0 && raw.step < 20) out.step = raw.step;
   for (const k of Object.keys(base.on)) if (typeof raw.on?.[k] === 'boolean') out.on[k] = raw.on[k];
@@ -24,6 +25,9 @@ export function clean(raw) {
   if (raw.pick?.dnone === 'yes') out.pick.dnone = 'yes';
   out.pal = { ...base.pal };
   for (const d of [1, 2, 3]) if (PALETTES[d].some((p) => p.id === raw.pal?.[d])) out.pal[d] = raw.pal[d];
+  for (const [k, val] of Object.entries(raw.t || {})) {
+    if (TEXTS[k] && typeof val === 'string' && val.trim()) out.t[k] = val.slice(0, TEXTS[k].max);
+  }
   for (const [k, val] of Object.entries(raw.note || {})) {
     if (/^note[A-Z][a-z]+$/.test(k) && typeof val === 'string') out.note[k] = val.slice(0, 1200);
   }
@@ -70,6 +74,7 @@ function diff(s) {
   d.v = pickDiff('v');
   d.pick = pickDiff('pick');
   d.pal = pickDiff('pal');
+  d.t = Object.keys(s.t || {}).length ? s.t : undefined;
   // ひとことはコピーする文面に入るので、リンクには入れない（長くなりすぎるため）
   return d;
 }
