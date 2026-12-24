@@ -334,7 +334,9 @@ function focusOn(sec, k) {
   const target = (k && (root.querySelector(`[data-k="${kk}"]`) || root.querySelector(`[data-i="${kk}"]`) || root.querySelector(`[data-t="${kk}"]`))) || root.querySelector(`[data-sec="${CSS.escape(sec)}"]`);
   if (!target) return;
   const block = target.closest('[data-i]') || target;
-  const top = block.getBoundingClientRect().top + window.scrollY - (k ? window.innerHeight * 0.28 : 56);
+  // ページの頭は、今のHPと同じヘッダーが丸ごと見えるところまで戻す。ほかは上に固定されるヘッダーの分だけ空ける
+  const fixed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-fix')) || 0;
+  const top = !k && sec === 'top' ? 0 : block.getBoundingClientRect().top + window.scrollY - (k ? window.innerHeight * 0.28 : fixed);
   window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   if (k) {
     const el = target.closest('[data-i]') || target;
